@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國中經典成語填字挑戰</title>
+    <!-- Google Fonts - Noto Serif TC (思源宋體) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            /* 書卷字帖古風色調 */
+            --bg-paper: #f4ece1; /* 仿古宣紙色 */
+            --border-red: #8b1c1c; /* 印泥硃砂紅 */
+            --gold-accent: #c29b38;
+            --text-dark: #221c17; /* 濃墨色 */
+            --text-light: #fdfbf7;
+            
+            --success-color: #16a34a;
+            --error-color: #dc2626;
+            
+            --font-serif: 'Noto Serif TC', serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: #eae1d2;
+            /* 宣紙紋理模擬：CSS 輕微雙重漸層 */
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(255,255,255,0.4) 0%, transparent 100%),
+                repeating-linear-gradient(0deg, rgba(139,28,28,0.01) 0px, rgba(139,28,28,0.01) 1px, transparent 1px, transparent 40px);
+            color: var(--text-dark);
+            font-family: var(--font-serif);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        /* 頂部標題 */
+        header {
+            text-align: center;
+            margin-bottom: 1rem;
+            border-bottom: 2px double var(--border-red);
+            padding-bottom: 0.8rem;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--border-red);
+            letter-spacing: 3px;
+        }
+
+        header p {
+            font-size: 0.9rem;
+            color: #5c4e43;
+            margin-top: 0.3rem;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        /* 遊戲主容器 */
+        .game-card {
+            background-color: var(--bg-paper);
+            border: 3px double var(--border-red);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            width: 100%;
+            max-width: 600px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            position: relative;
+        }
+
+        /* 計數器儀表板 */
+        .dashboard {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #5c4e43;
+            border-bottom: 1px dashed rgba(139, 28, 28, 0.2);
+            padding-bottom: 0.6rem;
+        }
+
+        .stat-item span {
+            color: var(--border-red);
+            font-size: 1.15rem;
+            font-family: monospace;
+        }
+
+        /* 成語大字顯示區 */
+        .idiom-display {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            margin: 1rem 0;
+        }
+
+        /* 一般文字格 */
+        .char-box {
+            width: 74px;
+            height: 74px;
+            border: 2px solid #5c4e43;
+            background: #ffffff;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.4rem;
+            font-weight: 900;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        /* 書法紅米字格 (挖空處) */
+        .empty-slot {
+            width: 74px;
+            height: 74px;
+            border: 2.5px solid var(--border-red);
+            border-radius: 8px;
+            position: relative;
+            background-color: #fffaf0;
+            /* 注入 SVG 米字線背景 */
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="70" height="70" viewBox="0 0 70 70"><line x1="0" y1="0" x2="70" y2="70" stroke="rgba(139,28,28,0.15)" stroke-dasharray="2,2"/><line x1="70" y1="0" x2="0" y2="70" stroke="rgba(139,28,28,0.15)" stroke-dasharray="2,2"/><line x1="35" y1="0" x2="35" y2="70" stroke="rgba(139,28,28,0.2)" stroke-dasharray="2,2"/><line x1="0" y1="35" x2="70" y2="35" stroke="rgba(139,28,28,0.2)" stroke-dasharray="2,2"/></svg>');
+            background-size: 100% 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: inset 0 2px 5px rgba(139,28,28,0.05);
+            transition: all 0.2s;
+        }
+
+        .empty-slot.drag-over {
+            background-color: #fee2e2;
+            box-shadow: 0 0 10px rgba(139, 28, 28, 0.4);
+            transform: scale(1.03);
+        }
+
+        /* 錯誤閃紅動畫 */
+        .empty-slot.error-flash {
+            animation: slot-error 0.25s ease-in-out 2;
+        }
+
+        @keyframes slot-error {
+            0%, 100% { border-color: var(--border-red); background-color: #fffaf0; }
+            50% { border-color: #ef4444; background-color: #fee2e2; }
+        }
+
+        /* 紅章蓋印樣式 (正確解答) */
+        .stamp-style {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--border-red);
+            /* 印章邊框 */
+            border: 3px double var(--border-red);
+            border-radius: 6px;
+            width: 90%;
+            height: 90%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255, 241, 241, 0.85);
+            animation: stamp-apply 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.25) forwards;
+            box-shadow: inset 0 0 6px rgba(139, 28, 28, 0.15);
+            text-shadow: 0 0 1px rgba(139, 28, 28, 0.4);
+        }
+
+        @keyframes stamp-apply {
+            0% { transform: scale(2.2); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* 答案反饋遮罩 / 釋義顯示 */
+        .feedback-area {
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            text-align: center;
+            padding: 0.8rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.4);
+            border: 1px dashed rgba(139, 28, 28, 0.15);
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+        }
+
+        .feedback-area.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .feedback-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--success-color);
+        }
+
+        .feedback-desc {
+            font-size: 0.95rem;
+            color: #5c4e43;
+            line-height: 1.4;
+            font-weight: 600;
+        }
+
+        /* 字卡池 */
+        .pool-container {
+            border-top: 1px dashed rgba(139, 28, 28, 0.2);
+            padding-top: 1.2rem;
+        }
+
+        .pool-cards {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+        }
+
+        /* 待選字卡 */
+        .word-card {
+            background-color: #fdfcf7; /* 淡黃底 */
+            border: 1.5px solid #8e8275;
+            border-radius: 6px;
+            aspect-ratio: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            cursor: grab;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.06);
+            transition: transform 0.15s, box-shadow 0.15s, background-color 0.15s;
+        }
+
+        .word-card:active {
+            cursor: grabbing;
+        }
+
+        .word-card:hover:not(.locked) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(92, 78, 67, 0.2);
+            background-color: #fffdec;
+            border-color: var(--border-red);
+        }
+
+        .word-card.selected {
+            outline: 2.5px solid var(--border-red);
+            box-shadow: 0 0 10px rgba(139, 28, 28, 0.4);
+            background-color: #fffbf0;
+        }
+
+        .word-card.locked {
+            opacity: 0;
+            pointer-events: none;
+            cursor: default;
+        }
+
+        /* 控制按鈕 */
+        .action-area {
+            display: flex;
+            justify-content: center;
+            margin-top: 0.5rem;
+        }
+
+        .btn-next {
+            background-color: var(--border-red);
+            color: white;
+            border: 1px solid var(--gold-accent);
+            padding: 0.7rem 2.2rem;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(139,28,28,0.25);
+            transition: all 0.2s;
+            display: none; /* 答對後才顯示 */
+        }
+
+        .btn-next:hover {
+            background-color: #a82525;
+            transform: translateY(-1px);
+        }
+
+        /* 最終過關面板 */
+        .result-panel {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .result-panel h2 {
+            font-size: 2.4rem;
+            color: var(--border-red);
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        .result-score {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #5c4e43;
+        }
+
+        .btn-restart {
+            background-color: var(--border-red);
+            color: white;
+            border: 2px solid var(--gold-accent);
+            padding: 0.8rem 2.5rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(139,28,28,0.3);
+            transition: all 0.2s;
+        }
+
+        .btn-restart:hover {
+            background-color: #a82525;
+            transform: translateY(-2px);
+        }
+
+        /* RWD 適應 */
+        @media (max-width: 500px) {
+            header h1 {
+                font-size: 1.6rem;
+            }
+
+            .game-card {
+                padding: 1.2rem;
+            }
+
+            .char-box, .empty-slot {
+                width: 60px;
+                height: 60px;
+                font-size: 1.9rem;
+            }
+
+            .stamp-style {
+                font-size: 1.8rem;
+            }
+
+            .pool-cards {
+                grid-template-columns: repeat(5, 1fr);
+                gap: 0.4rem;
+            }
+
+            .word-card {
+                font-size: 1.2rem;
+            }
+        }
+    /* ── 回到地圖按鈕 ── */
+    .btn-back-map {
+        position: fixed;
+        top: 1rem;
+        left: 1rem;
+        z-index: 9999;
+        background: rgba(255,255,255,0.7);
+        border: 1.5px solid rgba(139,28,28,.3);
+        color: #8b1c1c;
+        padding: .45rem 1rem;
+        border-radius: 10px;
+        font-family: 'Noto Serif TC', serif;
+        font-size: .82rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        transition: all .2s;
+        backdrop-filter: blur(6px);
+        box-shadow: 0 2px 8px rgba(0,0,0,.1);
+    }
+    .btn-back-map:hover { background: #fff; border-color: #8b1c1c; }
+    </style>
+</head>
+<body>
+    <a class="btn-back-map" href="../大冒險地圖/index.html">← 回到大地圖</a>
+
+    <header>
+        <h1><i class="fa-solid fa-feather-pointed"></i> 國中成語填字挑戰</h1>
+        <p>請將下方正確的字卡拖曳（或點選）至上方紅色的米字格空格中！</p>
+    </header>
+
+    <div class="game-card">
+        <!-- 正常遊戲面板 -->
+        <div id="play-view">
+            <!-- 儀表板 -->
+            <div class="dashboard">
+                <div class="stat-item">目前進度：第 <span id="current-q">1</span> / 5 題</div>
+                <div class="stat-item">累計配對：<span id="attempt-count">0</span> 次</div>
+            </div>
+
+            <!-- 成語填字大顯示 -->
+            <div class="idiom-display" id="idiom-display">
+                <!-- 動態生成 4 個格子 -->
+            </div>
+
+            <!-- 釋義提示 (答對後完全展露) -->
+            <div class="feedback-area" id="feedback-area">
+                <div class="feedback-title" id="feedback-title">✓ 答對了！</div>
+                <div class="feedback-desc" id="feedback-desc">比喻平時默默無聞，突然有驚人表現。</div>
+            </div>
+
+            <!-- 待選字卡區 -->
+            <div class="pool-container">
+                <div class="pool-cards" id="pool-cards">
+                    <!-- 動態生成 15 個字卡 -->
+                </div>
+            </div>
+
+            <!-- 控制動作區 -->
+            <div class="action-area">
+                <button class="btn-next" id="btn-next" onclick="loadNextQuestion()">下一題 <i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+        </div>
+
+        <!-- 結算挑戰面板 -->
+        <div class="result-panel" id="result-view">
+            <h2>🏆 功德圓滿</h2>
+            <p class="result-score">
+                您成功完成了 5 題成語填字測驗！<br>
+                累計嘗試配對次數：<span id="final-attempts" style="color: var(--border-red); font-size: 1.6rem; font-weight: 800;">0</span> 次
+            </p>
+            <button class="btn-restart" onclick="restartGame()">重新挑戰</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 15 題常用國中成語題庫 ---
+        const QUESTIONS = [
+            { 成語: '一鳴驚人', 缺字: [1, 2], 答案: ['鳴', '驚'], 意思: '比喻平時默默無聞，突然有驚人表現。' },
+            { 成語: '風花雪月', 缺字: [1, 3], 答案: ['花', '月'], 意思: '原指四時景色，後比喻浮華空洞的詩文。' },
+            { 成語: '三番五次', 缺字: [1, 3], 答案: ['番', '次'], 意思: '形容次數很多。' },
+            { 成語: '一字千金', 缺字: [1, 3], 答案: ['字', '金'], 意思: '形容文字價值極高。' },
+            { 成語: '畫龍點睛', 缺字: [1, 3], 答案: ['龍', '睛'], 意思: '比喻在關鍵處點明要旨。' },
+            { 成語: '臥薪嘗膽', 缺字: [1, 3], 答案: ['薪', '膽'], 意思: '形容刻苦自勵，發憤圖強以圖報仇雪恥。' },
+            { 成語: '破釜沉舟', 缺字: [1, 3], 答案: ['釜', '舟'], 意思: '比喻做事果決，下定決心不留退路。' },
+            { 成語: '指鹿為馬', 缺字: [1, 2], 答案: ['鹿', '為'], 意思: '比喻故意顛倒黑白，混淆是非。' },
+            { 成語: '懸梁刺股', 缺字: [1, 3], 答案: ['梁', '股'], 意思: '形容人刻苦學習，意志堅定。' },
+            { 成語: '守株待兔', 缺字: [1, 3], 答案: ['株', '兔'], 意思: '比喻拘泥守舊，或企圖不勞而獲。' },
+            { 成語: '掩耳盜鈴', 缺字: [1, 3], 答案: ['耳', '鈴'], 意思: '比喻自己欺騙自己，明明掩蓋不住卻硬要掩蓋。' },
+            { 成語: '完璧歸趙', 缺字: [1, 3], 答案: ['璧', '趙'], 意思: '比喻物歸原主，完好無損。' },
+            { 成語: '亡羊補牢', 缺字: [1, 3], 答案: ['羊', '牢'], 意思: '比喻犯錯後及時補救，尚能免除後患。' },
+            { 成語: '孟母三遷', 缺字: [1, 3], 答案: ['母', '遷'], 意思: '形容家長為教育子女而選擇良好的生活環境。' },
+            { 成語: '塞翁失馬', 缺字: [1, 3], 答案: ['翁', '馬'], 意思: '比喻一時遭遇禍害，也許反而因此得到好處。' }
+        ];
+
+        // 靜態備用干擾字庫
+        const CHAR_POOL = ['天', '地', '人', '山', '水', '日', '風', '雨', '花', '草', '石', '木', '金', '火', '土', '高', '深', '海', '空', '雲', '雷', '電', '神', '鬼', '龍', '虎', '心', '意', '情', '理', '德', '善'];
+
+        // --- 音效合成器 (Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const now = audioCtx.currentTime;
+            switch (type) {
+                case 'click': {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(900, now);
+                    gain.gain.setValueAtTime(0.02, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                    break;
+                }
+                case 'success': {
+                    // 清脆悠揚的鈴聲
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(659.25, now); // E5
+                    osc.frequency.setValueAtTime(987.77, now + 0.06); // B5
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.32);
+                    break;
+                }
+                case 'error': {
+                    // 短沉悶警告聲
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.setValueAtTime(140, now + 0.08);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                    break;
+                }
+                case 'win': {
+                    // 通關聲
+                    const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+                        gain.gain.setValueAtTime(0, now);
+                        gain.gain.linearRampToValueAtTime(0.06, now + idx * 0.06 + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.35);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.06);
+                        osc.stop(now + idx * 0.06 + 0.4);
+                    });
+                    break;
+                }
+            }
+        }
+
+        // --- 遊戲狀態變數 ---
+        let selectedQuestions = [];
+        let currentQuestionIndex = 0;
+        let attemptCount = 0;
+        let correctAnswersPlaced = 0; // 當前題目已填對字數
+        let activeDraggedCard = null; // 滑鼠拖曳的卡片
+        let selectedWordObj = null;   // 行動端點擊選取的字卡資料
+
+        const playView = document.getElementById('play-view');
+        const resultView = document.getElementById('result-view');
+        const currentQEl = document.getElementById('current-q');
+        const attemptCountEl = document.getElementById('attempt-count');
+        const idiomDisplayEl = document.getElementById('idiom-display');
+        const feedbackArea = document.getElementById('feedback-area');
+        const feedbackDesc = document.getElementById('feedback-desc');
+        const poolCards = document.getElementById('pool-cards');
+        const btnNext = document.getElementById('btn-next');
+        const finalAttemptsEl = document.getElementById('final-attempts');
+
+        // 洗牌陣列
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // 重新開始遊戲
+        function restartGame() {
+            // 從 15 題中隨機抽取 5 題
+            const shuffledQ = shuffle([...QUESTIONS]);
+            selectedQuestions = shuffledQ.slice(0, 5);
+            currentQuestionIndex = 0;
+            attemptCount = 0;
+            
+            playView.style.display = 'block';
+            resultView.style.display = 'none';
+            attemptCountEl.textContent = attemptCount;
+            
+            loadQuestion(0);
+        }
+
+        // 載入題目
+        function loadQuestion(index) {
+            const q = selectedQuestions[index];
+            currentQEl.textContent = index + 1;
+            correctAnswersPlaced = 0;
+            activeDraggedCard = null;
+            selectedWordObj = null;
+            
+            feedbackArea.classList.remove('active');
+            btnNext.style.display = 'none';
+
+            // 1. 生成 4 字成語格 (包含一般格子與挖空格)
+            idiomDisplayEl.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
+                const char = q.成語[i];
+                const isBlank = q.缺字.includes(i);
+                
+                if (isBlank) {
+                    // 米字格挖空
+                    const slot = document.createElement('div');
+                    slot.classList.add('empty-slot');
+                    slot.dataset.char = char; // 正確答案
+                    slot.dataset.slotIndex = q.缺字.indexOf(i); // 缺字索引 (0 或 1)
+                    
+                    // 拖曳進入
+                    slot.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        slot.classList.add('drag-over');
+                    });
+                    
+                    slot.addEventListener('dragleave', () => {
+                        slot.classList.remove('drag-over');
+                    });
+                    
+                    slot.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        slot.classList.remove('drag-over');
+                        if (activeDraggedCard) {
+                            handleWordMatch(activeDraggedCard, slot);
+                        }
+                    });
+
+                    // 點擊配對落點
+                    slot.addEventListener('click', () => {
+                        if (selectedWordObj) {
+                            handleWordMatch(selectedWordObj.element, slot);
+                        }
+                    });
+
+                    idiomDisplayEl.appendChild(slot);
+                } else {
+                    // 普通字格
+                    const box = document.createElement('div');
+                    box.classList.add('char-box');
+                    box.textContent = char;
+                    idiomDisplayEl.appendChild(box);
+                }
+            }
+
+            // 2. 生成 15 張候選字卡 (2 個正解 + 13 個干擾字)
+            poolCards.innerHTML = '';
+            
+            // 收集候選字
+            let candidates = [...q.答案];
+            
+            // 從其他題目的字搜集干擾字
+            let distractors = [];
+            QUESTIONS.forEach(item => {
+                for (let c of item.成語) {
+                    if (!q.答案.includes(c) && !distractors.includes(c)) {
+                        distractors.push(c);
+                    }
+                }
+            });
+
+            // 混合靜態字庫，打亂取得 13 個干擾字
+            distractors = shuffle([...distractors, ...CHAR_POOL]);
+            for (let i = 0; i < 13; i++) {
+                candidates.push(distractors[i]);
+            }
+
+            // 打亂 15 張字卡
+            candidates = shuffle(candidates);
+
+            candidates.forEach((char, i) => {
+                const card = document.createElement('div');
+                card.classList.add('word-card');
+                card.draggable = true;
+                card.dataset.char = char;
+                card.id = `word-card-${i}`;
+                card.textContent = char;
+
+                // 拖曳事件
+                card.addEventListener('dragstart', () => {
+                    activeDraggedCard = card;
+                    setTimeout(() => card.style.opacity = '0.3', 0);
+                });
+
+                card.addEventListener('dragend', () => {
+                    card.style.opacity = '1';
+                    activeDraggedCard = null;
+                });
+
+                // 點擊事件 (輔助與觸控)
+                card.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    playSound('click');
+                    
+                    document.querySelectorAll('.word-card').forEach(el => el.classList.remove('selected'));
+                    
+                    if (selectedWordObj && selectedWordObj.id === card.id) {
+                        selectedWordObj = null;
+                    } else {
+                        selectedWordObj = { id: card.id, char: char, element: card };
+                        card.classList.add('selected');
+                    }
+                });
+
+                poolCards.appendChild(card);
+            });
+
+            // 3. 設定預設釋義內容
+            feedbackDesc.textContent = q.意思;
+        }
+
+        // 處理填字判定
+        function handleWordMatch(cardElement, slotElement) {
+            if (slotElement.classList.contains('filled')) return;
+            
+            const cardChar = cardElement.dataset.char;
+            const targetChar = slotElement.dataset.char;
+
+            attemptCount++;
+            attemptCountEl.textContent = attemptCount;
+
+            // 配對正確
+            if (cardChar === targetChar) {
+                playSound('success');
+                slotElement.classList.add('filled');
+                
+                // 渲染紅色印章蓋印效果
+                slotElement.innerHTML = `<div class="stamp-style">${cardChar}</div>`;
+                
+                // 鎖定字卡 (使卡片隱藏)
+                cardElement.classList.add('locked');
+                cardElement.classList.remove('selected');
+                selectedWordObj = null;
+
+                correctAnswersPlaced++;
+
+                // 兩個挖空都填對了
+                if (correctAnswersPlaced === 2) {
+                    triggerQuestionSuccess();
+                }
+            } else {
+                // 配對失敗：空格閃紅
+                playSound('error');
+                slotElement.classList.add('error-flash');
+                cardElement.classList.remove('selected');
+                selectedWordObj = null;
+                
+                setTimeout(() => {
+                    slotElement.classList.remove('error-flash');
+                }, 500);
+            }
+        }
+
+        // 本題答對
+        function triggerQuestionSuccess() {
+            feedbackArea.classList.add('active');
+            btnNext.style.display = 'inline-block';
+            
+            // 鎖定所有卡片
+            document.querySelectorAll('.word-card').forEach(card => {
+                card.draggable = false;
+            });
+        }
+
+        // 載入下一題
+        function loadNextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < 5) {
+                loadQuestion(currentQuestionIndex);
+            } else {
+                // 完成 5 題，進入結算
+                triggerGameCompletion();
+            }
+        }
+
+        // 遊戲挑戰完成
+        function triggerGameCompletion() {
+            playSound('win');
+            // 寫入憑證
+            localStorage.setItem('cert_idiom', '1');
+            if (!localStorage.getItem('adventure_start')) {
+                localStorage.setItem('adventure_start', Date.now().toString());
+            }
+            playView.style.display = 'none';
+            resultView.style.display = 'flex';
+            finalAttemptsEl.textContent = attemptCount;
+        }
+
+        // --- 全局點擊重設點選狀態 ---
+        document.addEventListener('click', () => {
+            selectedWordObj = null;
+            document.querySelectorAll('.word-card').forEach(el => el.classList.remove('selected'));
+        });
+
+        // --- 觸控端 (Touch) 移動模擬 Drag and Drop 邏輯 ---
+        let activeTouchCard = null;
+        let touchClone = null;
+        let startX = 0, startY = 0;
+
+        document.addEventListener('touchstart', function(e) {
+            const card = e.target.closest('.word-card');
+            if (!card || card.classList.contains('locked') || card.draggable === false) return;
+            
+            activeTouchCard = card;
+            const touch = e.touches[0];
+            startX = touch.clientX;
+            startY = touch.clientY;
+            
+            // 建立觸控複製件
+            touchClone = card.cloneNode(true);
+            touchClone.style.position = 'fixed';
+            touchClone.style.left = card.getBoundingClientRect().left + 'px';
+            touchClone.style.top = card.getBoundingClientRect().top + 'px';
+            touchClone.style.width = card.offsetWidth + 'px';
+            touchClone.style.height = card.offsetHeight + 'px';
+            touchClone.style.zIndex = '9999';
+            touchClone.style.pointerEvents = 'none';
+            touchClone.style.opacity = '0.85';
+            touchClone.style.boxShadow = '0 8px 16px rgba(0,0,0,0.3)';
+            document.body.appendChild(touchClone);
+            
+            card.style.opacity = '0.4';
+        }, { passive: false });
+
+        document.addEventListener('touchmove', function(e) {
+            if (!activeTouchCard || !touchClone) return;
+            // 拖曳時禁止畫面捲動
+            e.preventDefault();
+            
+            const touch = e.touches[0];
+            const dx = touch.clientX - startX;
+            const dy = touch.clientY - startY;
+            
+            const rect = activeTouchCard.getBoundingClientRect();
+            touchClone.style.left = (rect.left + dx) + 'px';
+            touchClone.style.top = (rect.top + dy) + 'px';
+        }, { passive: false });
+
+        document.addEventListener('touchend', function(e) {
+            if (!activeTouchCard || !touchClone) return;
+            
+            const touch = e.changedTouches[0];
+            const clientX = touch.clientX;
+            const clientY = touch.clientY;
+            
+            // 暫時隱藏複製件，以獲取下方實際的 DOM 元素
+            touchClone.style.display = 'none';
+            const elementBelow = document.elementFromPoint(clientX, clientY);
+            touchClone.style.display = 'block';
+            
+            const targetSlot = elementBelow ? elementBelow.closest('.empty-slot') : null;
+            
+            activeTouchCard.style.opacity = '1';
+            
+            if (targetSlot && !targetSlot.classList.contains('filled')) {
+                handleWordMatch(activeTouchCard, targetSlot);
+            }
+            
+            if (touchClone && touchClone.parentNode) {
+                touchClone.parentNode.removeChild(touchClone);
+            }
+            touchClone = null;
+            activeTouchCard = null;
+        });
+
+        // 啟動遊戲
+        restartGame();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RPG 知識打怪大冒險 - 進階版</title>
+    <!-- Google Fonts - Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            
+            /* RPG Health Bar Colors */
+            --hp-green: #22c55e;
+            --hp-yellow: #eab308;
+            --hp-red: #ef4444;
+            
+            /* Game colors */
+            --gold: #fbbf24;
+            --wizard-color: #6366f1;
+            
+            --font-main: 'Inter', 'Noto Sans TC', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(251, 191, 36, 0.05) 0%, transparent 40%);
+            padding: 1.5rem;
+            overflow: hidden;
+        }
+
+        /* 遊戲大容器 */
+        .game-wrapper {
+            width: 100%;
+            max-width: 580px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 2px solid var(--border-color);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            padding: 1.8rem;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        /* 載入畫面與過關/死亡遮罩 */
+        .game-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-dark);
+            border-radius: 24px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 1.5rem;
+            transition: opacity 0.3s ease;
+        }
+
+        .game-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Loading 動畫 */
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255, 255, 255, 0.1);
+            border-top: 5px solid var(--wizard-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 遊戲頂部狀態列 */
+        .top-navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            padding: 0.6rem 1.2rem;
+            border-radius: 16px;
+        }
+
+        .stage-indicator {
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: #a5b4fc;
+        }
+
+        .gold-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-weight: 800;
+            color: var(--gold);
+            font-size: 1.15rem;
+            transition: transform 0.15s ease;
+        }
+
+        .gold-indicator.bump {
+            transform: scale(1.3);
+        }
+
+        /* 戰鬥角色對決區 */
+        .battle-arena {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 20px;
+            position: relative;
+        }
+
+        /* 戰鬥單位樣式 */
+        .fighter {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            transition: transform 0.15s ease;
+        }
+
+        .fighter-avatar {
+            font-size: 4rem;
+            filter: drop-shadow(0 8px 12px rgba(0,0,0,0.3));
+            animation: float 3s ease-in-out infinite alternate;
+        }
+
+        .monster-unit.float-alt .fighter-avatar {
+            animation-delay: 1.5s;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-8px); }
+        }
+
+        .fighter-name {
+            font-weight: 800;
+            font-size: 1rem;
+        }
+
+        /* 血條與文字 */
+        .hp-bar-wrapper {
+            width: 100%;
+            background: #334155;
+            height: 16px;
+            border-radius: 9999px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+        }
+
+        .hp-bar-fill {
+            height: 100%;
+            width: 100%;
+            background-color: var(--hp-green);
+            transition: width 0.3s ease, background-color 0.3s ease;
+        }
+
+        /* 血條閃爍動畫 (危急) */
+        .hp-bar-fill.danger-flash {
+            animation: danger-pulse 0.5s infinite alternate;
+        }
+
+        @keyframes danger-pulse {
+            0% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        .hp-text {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #ffffff;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+        }
+
+        /* 暴擊效果、閃綠光與震動效果 */
+        .game-wrapper.flash-green {
+            background-color: rgba(34, 197, 94, 0.12);
+        }
+
+        .game-wrapper.shake {
+            animation: wrapper-shake 0.3s ease-in-out;
+        }
+
+        @keyframes wrapper-shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        /* 攻擊位移 */
+        .fighter.attack-right {
+            transform: translateX(35px) scale(1.1);
+        }
+
+        .fighter.attack-left {
+            transform: translateX(-35px) scale(1.1);
+        }
+
+        /* 傷害數字浮現 */
+        .damage-pop {
+            position: absolute;
+            font-weight: 900;
+            font-size: 1.8rem;
+            color: #ef4444;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 10;
+            animation: damage-float 0.8s ease-out forwards;
+        }
+
+        @keyframes damage-float {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-40px); opacity: 0; }
+        }
+
+        /* 暴擊橫幅 */
+        .critical-banner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.5);
+            background: linear-gradient(135deg, #ef4444, #fb923c);
+            color: white;
+            font-weight: 900;
+            font-size: 2.2rem;
+            padding: 0.5rem 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(239, 68, 68, 0.5);
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        .critical-banner.active {
+            animation: critical-popup 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes critical-popup {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            20% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+            80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0; }
+        }
+
+        /* 狀態效果小標章 (例如：暴擊水晶已啟用) */
+        .effect-badge {
+            background: #ef4444;
+            color: white;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.15rem 0.4rem;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.2rem;
+            box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+        }
+
+        /* 題目顯示區 */
+        .question-container {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 1.2rem;
+            min-height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .question-text {
+            font-size: 1.15rem;
+            font-weight: 700;
+            line-height: 1.5;
+            color: #e2e8f0;
+        }
+
+        /* 答案選項區 */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+
+        .btn-option {
+            background: rgba(51, 65, 85, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            padding: 1rem;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-option:hover:not(:disabled) {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: var(--wizard-color);
+            transform: translateY(-1px);
+        }
+
+        .btn-option:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn-option:disabled {
+            opacity: 0.6;
+            cursor: default;
+        }
+
+        .btn-option.correct {
+            background-color: var(--hp-green) !important;
+            border-color: #15803d !important;
+            color: white;
+        }
+
+        .btn-option.wrong {
+            background-color: var(--hp-red) !important;
+            border-color: #b91c1c !important;
+            color: white;
+        }
+
+        .option-lbl {
+            color: #a5b4fc;
+            font-weight: 800;
+        }
+
+        /* 背包與狀態按鈕列 */
+        .bottom-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-bag {
+            background: rgba(146, 64, 14, 0.2);
+            border: 1px solid #b45309;
+            color: #f59e0b;
+            padding: 0.5rem 1.2rem;
+            font-weight: 800;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.2s;
+        }
+
+        .btn-bag:hover {
+            background: rgba(146, 64, 14, 0.3);
+            transform: scale(1.03);
+        }
+
+        /* 背包面板 */
+        .bag-drawer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: #1e293b;
+            border-top: 2px solid var(--border-color);
+            border-radius: 24px 24px 0 0;
+            padding: 1.5rem;
+            z-index: 50;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 -10px 25px rgba(0,0,0,0.5);
+        }
+
+        .bag-drawer.open {
+            transform: translateY(0);
+        }
+
+        .bag-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 0.5rem;
+        }
+
+        .bag-header h3 {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #f59e0b;
+        }
+
+        .btn-close-bag {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .bag-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+        }
+
+        .bag-item-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0.8rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.4rem;
+            position: relative;
+        }
+
+        .bag-item-count {
+            position: absolute;
+            top: 4px;
+            right: 8px;
+            background: var(--wizard-color);
+            color: white;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.1rem 0.35rem;
+            border-radius: 999px;
+        }
+
+        .bag-item-icon {
+            font-size: 2.2rem;
+        }
+
+        .bag-item-name {
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .btn-use-item {
+            background: #22c55e;
+            color: white;
+            border: none;
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            text-align: center;
+            margin-top: 0.25rem;
+        }
+
+        .btn-use-item:disabled {
+            background: #64748b;
+            cursor: default;
+        }
+
+        /* 商店畫面 (木紋質感底) */
+        .shop-screen {
+            display: none;
+            background: #2d1e15;
+            background-image: 
+                linear-gradient(rgba(0,0,0,0.1) 1px, transparent 1px),
+                repeating-linear-gradient(90deg, rgba(255,255,255,0.01) 0px, rgba(255,255,255,0.01) 2px, transparent 2px, transparent 100px);
+            border: 3px double #d97706;
+            border-radius: 20px;
+            padding: 1.5rem;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .shop-header {
+            text-align: center;
+            border-bottom: 2px solid #b45309;
+            padding-bottom: 0.6rem;
+        }
+
+        .shop-header h2 {
+            color: var(--gold);
+            font-size: 1.6rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .shop-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .shop-item-row {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid #b45309;
+            border-radius: 12px;
+            padding: 0.8rem 1rem;
+            display: grid;
+            grid-template-columns: 50px 1fr 100px;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .shop-item-icon {
+            font-size: 2.2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .shop-item-info h4 {
+            font-weight: 800;
+            color: white;
+            font-size: 0.95rem;
+            margin-bottom: 0.2rem;
+        }
+
+        .shop-item-info p {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .btn-buy {
+            background: var(--gold);
+            color: #1e1b4b;
+            border: none;
+            padding: 0.45rem;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.25rem;
+            transition: all 0.15s;
+        }
+
+        .btn-buy:hover:not(:disabled) {
+            background: #fcd34d;
+            transform: translateY(-1px);
+        }
+
+        .btn-buy:disabled {
+            background: #64748b;
+            color: #cbd5e1;
+            cursor: default;
+        }
+
+        .btn-exit-shop {
+            background: #22c55e;
+            color: white;
+            border: none;
+            padding: 0.7rem;
+            border-radius: 10px;
+            font-weight: 800;
+            font-size: 1rem;
+            cursor: pointer;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(34,197,94,0.3);
+            margin-top: 0.5rem;
+            transition: transform 0.2s;
+        }
+
+        .btn-exit-shop:hover {
+            transform: translateY(-1px);
+        }
+
+        /* 最終統計 / 結束畫面 */
+        .overlay-title {
+            font-size: 2.5rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .overlay-title.victory {
+            background: linear-gradient(135deg, var(--gold), #fb923c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .overlay-title.gameover {
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .overlay-desc {
+            text-align: center;
+            font-size: 1rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .btn-overlay-action {
+            background: var(--wizard-color);
+            color: white;
+            border: none;
+            padding: 0.75rem 2.2rem;
+            font-weight: 800;
+            font-size: 1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(99, 102, 241, 0.4);
+            transition: all 0.2s;
+        }
+
+        .btn-overlay-action:hover {
+            transform: translateY(-2px);
+            background: #4f46e5;
+        }
+    /* ── 回到地圖按鈕 ── */
+    .btn-back-map {
+        position: fixed;
+        top: 1rem;
+        left: 1rem;
+        z-index: 9999;
+        background: rgba(15,23,42,0.75);
+        border: 1.5px solid rgba(99,102,241,.35);
+        color: #a5b4fc;
+        padding: .45rem 1rem;
+        border-radius: 10px;
+        font-family: 'Inter','Noto Sans TC',sans-serif;
+        font-size: .82rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        transition: all .2s;
+        backdrop-filter: blur(8px);
+        box-shadow: 0 2px 8px rgba(0,0,0,.3);
+    }
+    .btn-back-map:hover { border-color: #a5b4fc; color: #fff; }
+    </style>
+</head>
+<body>
+    <a class="btn-back-map" href="../大冒險地圖/index.html">← 回到大地圖</a>
+
+    <div class="game-wrapper" id="game-wrapper">
+        
+        <!-- ==================== 1. LOADING 遮罩 ==================== -->
+        <div class="game-overlay" id="loading-overlay">
+            <div class="spinner"></div>
+            <h3 style="color: #cbd5e1; font-weight: 800;">正在下載雲端題庫...</h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">若連線逾時，將自動載入內建備用題庫</p>
+        </div>
+
+        <!-- ==================== 2. GAME OVER 遮罩 ==================== -->
+        <div class="game-overlay hidden" id="gameover-overlay">
+            <span style="font-size: 5rem;">💀</span>
+            <div class="overlay-title gameover">挑戰失敗</div>
+            <p class="overlay-desc" id="gameover-desc">魔法能量耗盡，角色已倒下。</p>
+            <button class="btn-overlay-action" onclick="restartGame()">重新挑戰</button>
+        </div>
+
+        <!-- ==================== 3. VICTORY 遮罩 ==================== -->
+        <div class="game-overlay hidden" id="victory-overlay">
+            <span style="font-size: 5rem;">🏆</span>
+            <div class="overlay-title victory">功成名就</div>
+            <p class="overlay-desc" id="victory-desc">
+                恭喜巫師！成功擊退所有怪物保護了王國！
+            </p>
+            <button class="btn-overlay-action" onclick="restartGame()">再玩一次</button>
+        </div>
+
+        <!-- ==================== 4. 戰鬥遊戲畫面 ==================== -->
+        <div id="battle-screen" style="display: flex; flex-direction: column; gap: 1rem; position: relative;">
+            <!-- 狀態欄 -->
+            <div class="top-navbar">
+                <div class="stage-indicator" id="stage-indicator">第一關：🐺 野狼</div>
+                <!-- 狀態效果 -->
+                <div id="status-effects" style="display: flex; gap: 0.4rem;">
+                    <!-- 暴擊標誌 -->
+                </div>
+                <div class="gold-indicator" id="gold-indicator">
+                    <span>💰</span>
+                    <span id="gold-count">0</span>
+                </div>
+            </div>
+
+            <!-- 戰鬥區域 -->
+            <div class="battle-arena">
+                <!-- 暴擊大標題 -->
+                <div class="critical-banner" id="critical-banner">CRITICAL!</div>
+
+                <!-- 巫師 (我方) -->
+                <div class="fighter player-unit" id="player-unit">
+                    <div class="fighter-avatar">🧙</div>
+                    <div class="fighter-name">我方巫師</div>
+                    <div class="hp-bar-wrapper">
+                        <div class="hp-bar-fill" id="player-hp-fill" style="width: 100%;"></div>
+                        <div class="hp-text" id="player-hp-text">100/100</div>
+                    </div>
+                </div>
+
+                <!-- 怪物 (敵方) -->
+                <div class="fighter monster-unit float-alt" id="monster-unit">
+                    <div class="fighter-avatar" id="monster-avatar">🐺</div>
+                    <div class="fighter-name" id="monster-name">野狼</div>
+                    <div class="hp-bar-wrapper">
+                        <div class="hp-bar-fill" id="monster-hp-fill" style="width: 100%;"></div>
+                        <div class="hp-text" id="monster-hp-text">100/100</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 題目區域 -->
+            <div class="question-container">
+                <div class="question-text" id="question-text">題目載入中...</div>
+            </div>
+
+            <!-- 選項按鈕區 -->
+            <div class="options-grid" id="options-grid">
+                <button class="btn-option"><span class="option-lbl">A.</span>選項 1</button>
+                <button class="btn-option"><span class="option-lbl">B.</span>選項 2</button>
+                <button class="btn-option"><span class="option-lbl">C.</span>選項 3</button>
+                <button class="btn-option"><span class="option-lbl">D.</span>選項 4</button>
+            </div>
+
+            <!-- 下方道具背包操作 -->
+            <div class="bottom-actions">
+                <button class="btn-bag" onclick="toggleBag(true)">
+                    <i class="fa-solid fa-bag-shopping"></i> 🎒 點開背包
+                </button>
+                <div style="font-size: 0.8rem; color: var(--text-secondary); font-weight: 600;">
+                    提示：答錯怪物會攻擊，請隨時注意補血！
+                </div>
+            </div>
+
+            <!-- 背包抽屜 (防遮擋 overlays) -->
+            <div class="bag-drawer" id="bag-drawer">
+                <div class="bag-header">
+                    <h3>🎒 我的隨身背包</h3>
+                    <button class="btn-close-bag" onclick="toggleBag(false)"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="bag-grid">
+                    <!-- 紅藥水 -->
+                    <div class="bag-item-card">
+                        <div class="bag-item-count" id="bag-potions-count">0</div>
+                        <div class="bag-item-icon">🧪</div>
+                        <div class="bag-item-name">紅藥水</div>
+                        <button class="btn-use-item" id="btn-use-potion" onclick="usePotion()">使用 (+50 HP)</button>
+                    </div>
+                    <!-- 攻擊水晶 -->
+                    <div class="bag-item-card">
+                        <div class="bag-item-count" id="bag-crystals-count">0</div>
+                        <div class="bag-item-icon">💎</div>
+                        <div class="bag-item-name">攻擊水晶</div>
+                        <div style="font-size: 0.65rem; color: var(--text-secondary); margin-top: 4px;">戰鬥自動啟用</div>
+                    </div>
+                    <!-- 救命符 -->
+                    <div class="bag-item-card">
+                        <div class="bag-item-count" id="bag-amulets-count">0</div>
+                        <div class="bag-item-icon">🛡️</div>
+                        <div class="bag-item-name">救命符</div>
+                        <div style="font-size: 0.65rem; color: var(--text-secondary); margin-top: 4px;">瀕死自動復活</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 5. 商店購物畫面 ==================== -->
+        <div class="shop-screen" id="shop-screen">
+            <div class="shop-header">
+                <h2>🏪 補給驛站</h2>
+                <p style="color: #fcd34d; font-size: 0.85rem; font-weight: 700; margin-top: 4px;">
+                    打倒怪獸獲得休整時間，請購買需要的物資！
+                </p>
+            </div>
+            
+            <div class="shop-grid">
+                <!-- 藥水 -->
+                <div class="shop-item-row">
+                    <div class="shop-item-icon">🧪</div>
+                    <div class="shop-item-info">
+                        <h4>紅藥水</h4>
+                        <p>恢復我方 50 點生命值（戰鬥中可開啟背包飲用）</p>
+                    </div>
+                    <button class="btn-buy" id="btn-buy-potion" onclick="buyItem('potions', 30)">
+                        <span>💰 30</span> 購買
+                    </button>
+                </div>
+                <!-- 攻擊水晶 -->
+                <div class="shop-item-row">
+                    <div class="shop-item-icon">💎</div>
+                    <div class="shop-item-info">
+                        <h4>攻擊水晶</h4>
+                        <p>下一次戰鬥答對時發動暴擊，對怪物造成雙倍傷害 (-50 HP)</p>
+                    </div>
+                    <button class="btn-buy" id="btn-buy-crystal" onclick="buyItem('crystals', 40)">
+                        <span>💰 40</span> 購買
+                    </button>
+                </div>
+                <!-- 救命符 -->
+                <div class="shop-item-row">
+                    <div class="shop-item-icon">🛡️</div>
+                    <div class="shop-item-info">
+                        <h4>救命符</h4>
+                        <p>生命值歸零時，自動消耗 1 張，使角色以 1 HP 狀態復活繼續戰鬥</p>
+                    </div>
+                    <button class="btn-buy" id="btn-buy-amulet" onclick="buyItem('amulets', 80)">
+                        <span>💰 80</span> 購買
+                    </button>
+                </div>
+            </div>
+
+            <!-- 前往下一關 -->
+            <button class="btn-exit-shop" onclick="exitShop()">
+                收拾行囊，挑戰下一關 <i class="fa-solid fa-sword"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- 內建備用題庫 Fallback ---
+        const FALLBACK_QUESTIONS = [
+            { question: "「學而時習之，不亦說乎」中的「說」通假字意指為何？", correct: "悅", incorrects: ["說話", "論述", "閱讀"] },
+            { question: "被尊稱為「詩聖」的唐代寫實主義大詩人是誰？", correct: "杜甫", incorrects: ["李白", "白居易", "王維"] },
+            { question: "「破釜沉舟」這個成語與歷史上哪位人物破秦軍有關？", correct: "項羽", incorrects: ["劉邦", "韓信", "諸葛亮"] },
+            { question: "「三顧茅廬」中，劉備邀請了誰出山輔佐匡扶漢室？", correct: "諸葛亮", incorrects: ["關羽", "曹操", "周瑜"] },
+            { question: "中國古代文學中，「四書」不包含下列哪一部？", correct: "莊子", incorrects: ["論語", "孟子", "大學"] },
+            { question: "「落花有意，流水無情」中，「落花」指的是什麼花？", correct: "桃花", incorrects: ["菊花", "玫瑰", "荷花"] },
+            { question: "「出淤泥而不染，濯清漣而不妖」形容的是什麼植物？", correct: "蓮花", incorrects: ["梅花", "蘭花", "菊花"] },
+            { question: "「紙上談兵」的主人翁是哪位戰國名將之子？", correct: "趙括", incorrects: ["廉頗", "白起", "李牧"] },
+            { question: "下列哪一個成語是用來形容「親師溝通良好」？", correct: "親師和諧", incorrects: ["指鹿為馬", "畫蛇添足", "掩耳盜鈴"] },
+            { question: "「完璧歸趙」中的「趙」指的是什麼國？", correct: "趙國", incorrects: ["秦國", "齊國", "楚國"] }
+        ];
+
+        // 怪物資料庫
+        const MONSTERS = [
+            { name: "野狼", avatar: "🐺", hp: 100, maxHp: 100 },
+            { name: "毒蠍", avatar: "🦂", hp: 100, maxHp: 100 },
+            { name: "惡鬼", avatar: "👹", hp: 100, maxHp: 100 },
+            { name: "巨龍", avatar: "🐲", hp: 100, maxHp: 100 },
+            { name: "魔王", avatar: "👑", hp: 100, maxHp: 100 }
+        ];
+
+        // --- 音效合成系統 (Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const now = audioCtx.currentTime;
+            switch (type) {
+                case 'click': {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, now);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.06);
+                    break;
+                }
+                case 'attack': {
+                    // 攻擊音：高頻噪波摩擦滑降
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(800, now);
+                    osc.frequency.exponentialRampToValueAtTime(80, now + 0.25);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.26);
+                    break;
+                }
+                case 'critical': {
+                    // 暴擊音：巨響金屬撞擊
+                    const osc1 = audioCtx.createOscillator();
+                    const osc2 = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc1.type = 'sawtooth';
+                    osc1.frequency.setValueAtTime(150, now);
+                    osc1.frequency.linearRampToValueAtTime(400, now + 0.35);
+                    
+                    osc2.type = 'square';
+                    osc2.frequency.setValueAtTime(220, now);
+                    osc2.frequency.linearRampToValueAtTime(50, now + 0.35);
+                    
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                    
+                    osc1.connect(gain);
+                    osc2.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    osc1.start(now);
+                    osc2.start(now);
+                    osc1.stop(now + 0.45);
+                    osc2.stop(now + 0.45);
+                    break;
+                }
+                case 'hurt': {
+                    // 受傷音：低頻爆炸轟鳴
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(100, now);
+                    osc.frequency.exponentialRampToValueAtTime(20, now + 0.35);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.36);
+                    break;
+                }
+                case 'buy': {
+                    // 購買音：硬幣碰撞叮噹聲
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(987.77, now); // B5
+                    osc.frequency.setValueAtTime(1318.51, now + 0.05); // E6
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                    break;
+                }
+                case 'win': {
+                    // 過關音：凱旋小喇叭
+                    const notes = [392.00, 523.25, 659.25, 783.99, 1046.50]; // G4~C6
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                        gain.gain.setValueAtTime(0, now);
+                        gain.gain.linearRampToValueAtTime(0.08, now + idx * 0.08 + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.3);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.08);
+                        osc.stop(now + idx * 0.08 + 0.35);
+                    });
+                    break;
+                }
+                case 'gameover': {
+                    // 死亡音：悲傷滑降音
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.linearRampToValueAtTime(80, now + 0.8);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.85);
+                    break;
+                }
+            }
+        }
+
+        // --- 遊戲核心變數與玩家狀態 ---
+        let questions = [];
+        let currentQuestion = null;
+        let gameStage = 0; // 關卡索引：0 到 4
+        let player = {
+            hp: 100,
+            maxHp: 100,
+            gold: 0,
+            inventory: {
+                potions: 0,
+                crystals: 0,
+                amulets: 0
+            }
+        };
+        let currentMonster = null;
+        let isAnsweringLocked = false;
+        let isCriticalActive = false; // 是否已加成暴擊水晶
+
+        // 統計計數器
+        let totalCorrectAnswers = 0;
+        let totalPotionsUsed = 0;
+
+        // DOM 節點
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const gameWrapper = document.getElementById('game-wrapper');
+        const stageIndicator = document.getElementById('stage-indicator');
+        const goldCountEl = document.getElementById('gold-count');
+        const statusEffects = document.getElementById('status-effects');
+        const playerHpFill = document.getElementById('player-hp-fill');
+        const playerHpText = document.getElementById('player-hp-text');
+        const monsterAvatar = document.getElementById('monster-avatar');
+        const monsterName = document.getElementById('monster-name');
+        const monsterHpFill = document.getElementById('monster-hp-fill');
+        const monsterHpText = document.getElementById('monster-hp-text');
+        const questionText = document.getElementById('question-text');
+        const optionsGrid = document.getElementById('options-grid');
+        const bagDrawer = document.getElementById('bag-drawer');
+        const criticalBanner = document.getElementById('critical-banner');
+        
+        // 背包內的數量顯示
+        const bagPotionsCount = document.getElementById('bag-potions-count');
+        const bagCrystalsCount = document.getElementById('bag-crystals-count');
+        const bagAmuletsCount = document.getElementById('bag-amulets-count');
+        const btnUsePotion = document.getElementById('btn-use-potion');
+
+        // 商店與覆蓋層
+        const battleScreen = document.getElementById('battle-screen');
+        const shopScreen = document.getElementById('shop-screen');
+        const gameoverOverlay = document.getElementById('gameover-overlay');
+        const victoryOverlay = document.getElementById('victory-overlay');
+        
+        const gameoverDesc = document.getElementById('gameover-desc');
+        const victoryDesc = document.getElementById('victory-desc');
+
+        // 洗牌
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // CSV 解析程式
+        function parseCSV(text) {
+            const lines = text.split('\n');
+            const result = [];
+            // 表頭：題目,A,B,C,D (A欄是正解)
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                // 處理可能包含雙引號與逗號的欄位
+                const cells = [];
+                let current = '';
+                let inQuotes = false;
+                for (let j = 0; j < line.length; j++) {
+                    const char = line[j];
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        cells.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                cells.push(current.trim());
+
+                if (cells.length >= 2) {
+                    const question = cells[0].replace(/^"|"$/g, '');
+                    const correct = cells[1].replace(/^"|"$/g, '');
+                    const incorrects = [];
+                    for (let k = 2; k < cells.length; k++) {
+                        const val = cells[k].replace(/^"|"$/g, '').trim();
+                        // 忽略「空」或空白選項
+                        if (val && val !== '空' && val !== '""') {
+                            incorrects.push(val);
+                        }
+                    }
+                    result.push({
+                        question: question,
+                        correct: correct,
+                        incorrects: incorrects
+                    });
+                }
+            }
+            return result;
+        }
+
+        // 初始化下載題目
+        async function fetchQuestionBank() {
+            const url = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQmTutJ4e6ReWkb5SfEtRQ6OBbj6amTC1niLAaX6Mx_n-x7xXaE23fdeOAvgPTsegeJiADi1Qs53plY/pub?output=csv';
+            try {
+                // 設定 Timeout
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 6000);
+                
+                const response = await fetch(url, { signal: controller.signal });
+                clearTimeout(timeoutId);
+                
+                if (!response.ok) throw new Error('HTTP status error');
+                
+                const csvText = await response.text();
+                questions = parseCSV(csvText);
+                
+                if (questions.length === 0) throw new Error('Parsed empty questions list');
+                console.log(`成功載入雲端題庫，共 ${questions.length} 題。`);
+            } catch (err) {
+                console.warn('雲端題庫載入失敗或超時，載入備用內建題庫。原因：', err);
+                questions = [...FALLBACK_QUESTIONS];
+            } finally {
+                loadingOverlay.classList.add('hidden');
+                restartGame();
+            }
+        }
+
+        // 重置/開始遊戲
+        function restartGame() {
+            player.hp = 100;
+            player.gold = 0;
+            player.inventory.potions = 0;
+            player.inventory.crystals = 0;
+            player.inventory.amulets = 0;
+            
+            gameStage = 0;
+            totalCorrectAnswers = 0;
+            totalPotionsUsed = 0;
+            isCriticalActive = false;
+            
+            gameoverOverlay.classList.add('hidden');
+            victoryOverlay.classList.add('hidden');
+            
+            closeShop();
+            loadStage(0);
+        }
+
+        // 載入關卡怪物與戰鬥
+        function loadStage(stageIndex) {
+            gameStage = stageIndex;
+            const monsterData = MONSTERS[stageIndex];
+            currentMonster = {
+                name: monsterData.name,
+                avatar: monsterData.avatar,
+                hp: monsterData.hp,
+                maxHp: monsterData.maxHp
+            };
+
+            stageIndicator.textContent = `第 ${stageIndex + 1} 關：${currentMonster.avatar} ${currentMonster.name}`;
+            updateHPBars();
+            updateDashboard();
+
+            // 檢查是否暴擊水晶已預載
+            checkCriticalCrystalStatus();
+            
+            // 讀取題目
+            drawQuestion();
+        }
+
+        // 抽題並渲染
+        function drawQuestion() {
+            isAnsweringLocked = false;
+            if (questions.length === 0) {
+                // 如果題庫被抽光，重新洗牌拷貝
+                questions = [...FALLBACK_QUESTIONS];
+            }
+            
+            // 隨機抽一題並從列表移除
+            const qIndex = Math.floor(Math.random() * questions.length);
+            currentQuestion = questions.splice(qIndex, 1)[0];
+
+            questionText.textContent = currentQuestion.question;
+
+            // 組合選項
+            const incorrects = currentQuestion.incorrects || [];
+            const allOptions = [currentQuestion.correct, ...incorrects];
+            shuffle(allOptions);
+
+            // 渲染選項按鈕
+            optionsGrid.innerHTML = '';
+            const labels = ['A', 'B', 'C', 'D'];
+            allOptions.forEach((option, idx) => {
+                const btn = document.createElement('button');
+                btn.classList.add('btn-option');
+                btn.innerHTML = `<span class="option-lbl">${labels[idx]}.</span> ${option}`;
+                
+                btn.addEventListener('click', () => {
+                    if (isAnsweringLocked) return;
+                    handleAnswer(option, btn);
+                });
+
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        // 答案判定
+        function handleAnswer(selectedOption, buttonElement) {
+            isAnsweringLocked = true;
+            
+            const isCorrect = selectedOption === currentQuestion.correct;
+            
+            if (isCorrect) {
+                // 答對了！
+                totalCorrectAnswers++;
+                playSound('attack');
+                gameWrapper.classList.add('flash-green');
+                
+                // 攻擊特效動畫
+                const playerUnit = document.getElementById('player-unit');
+                playerUnit.classList.add('attack-right');
+                
+                // 計算傷害
+                let damage = 25;
+                if (isCriticalActive) {
+                    damage = 50;
+                    isCriticalActive = false;
+                    playSound('critical');
+                    criticalBanner.classList.add('active');
+                    setTimeout(() => criticalBanner.classList.remove('active'), 1000);
+                }
+
+                currentMonster.hp -= damage;
+                if (currentMonster.hp < 0) currentMonster.hp = 0;
+                
+                // 彈出傷害數字
+                popDamage(damage, 'monster-unit');
+
+                // 獲得金幣
+                addGold(5);
+
+                // 標記按鈕為正確綠色
+                buttonElement.classList.add('correct');
+
+                setTimeout(() => {
+                    gameWrapper.classList.remove('flash-green');
+                    playerUnit.classList.remove('attack-right');
+                    
+                    updateHPBars();
+                    checkCriticalCrystalStatus(); // 水晶可能被消耗了，重整狀態
+                    
+                    if (currentMonster.hp === 0) {
+                        triggerMonsterDefeat();
+                    } else {
+                        drawQuestion();
+                    }
+                }, 800);
+
+            } else {
+                // 答錯了！
+                playSound('hurt');
+                gameWrapper.classList.add('shake');
+                buttonElement.classList.add('wrong');
+                
+                // 將正解按鈕標綠以利提示
+                const optionBtns = optionsGrid.querySelectorAll('.btn-option');
+                optionBtns.forEach(btn => {
+                    if (btn.textContent.includes(currentQuestion.correct)) {
+                        btn.classList.add('correct');
+                    }
+                });
+
+                // 怪物攻擊我方
+                const monsterUnit = document.getElementById('monster-unit');
+                monsterUnit.classList.add('attack-left');
+
+                // 我方扣 HP 25 點，先儲存扣血前血量做判定
+                const preDamageHp = player.hp;
+                
+                player.hp -= 25;
+                if (player.hp < 0) player.hp = 0;
+                
+                popDamage(25, 'player-unit');
+
+                setTimeout(() => {
+                    gameWrapper.classList.remove('shake');
+                    monsterUnit.classList.remove('attack-left');
+                    updateHPBars();
+                    
+                    // 檢查生命值歸零
+                    if (player.hp === 0) {
+                        handlePlayerDeath(preDamageHp);
+                    } else {
+                        // 答錯延遲 2 秒展示正解，再進入下一題
+                        setTimeout(() => {
+                            drawQuestion();
+                        }, 1200);
+                    }
+                }, 800);
+            }
+        }
+
+        // 處理玩家死亡與復活邏輯
+        function handlePlayerDeath(preDamageHp) {
+            // 1. 檢查是否有救命符
+            if (player.inventory.amulets > 0) {
+                player.inventory.amulets--;
+                player.hp = 1;
+                updateHPBars();
+                updateDashboard();
+                showStatusToast("🛡️ 救命符自動消耗！免除一死，保留 1 滴血繼續戰鬥！");
+                setTimeout(drawQuestion, 1200);
+            } 
+            // 2. 沒有救命符，且原本就是 1 HP 狀態死掉 -> Game Over
+            else if (preDamageHp === 1) {
+                playSound('gameover');
+                gameoverOverlay.classList.remove('hidden');
+                gameoverDesc.textContent = `在第 ${gameStage + 1} 關被 ${currentMonster.name} 擊敗。HP 已經剩 1 又再次陣亡！`;
+            } 
+            // 3. 沒有救命符，但原本不是 1 HP -> 懲罰重來該關，血量設成 1
+            else {
+                playSound('hurt');
+                player.hp = 1;
+                updateHPBars();
+                showStatusToast(`☠️ 您倒下了！由於沒有救命符，重來此關，且生命值設為 1 作為懲罰！`);
+                setTimeout(() => {
+                    loadStage(gameStage); // 重新載入當前關卡
+                }, 2000);
+            }
+        }
+
+        // 打倒怪物
+        function triggerMonsterDefeat() {
+            playSound('win');
+            
+            // 額外隨機金幣
+            const extraGold = Math.floor(Math.random() * 31) + 20; // 20~50
+            addGold(extraGold);
+            
+            showStatusToast(`🎉 打倒了 ${currentMonster.name}！獲得了 💰${extraGold} 獎勵金幣！`);
+
+            setTimeout(() => {
+                // 進入商店
+                openShop();
+            }, 1500);
+        }
+
+        // --- 金幣與 UI 更新功能 ---
+        function addGold(amount) {
+            player.gold += amount;
+            updateDashboard();
+            const goldEl = document.getElementById('gold-indicator');
+            goldEl.classList.add('bump');
+            setTimeout(() => goldEl.classList.remove('bump'), 200);
+        }
+
+        function updateDashboard() {
+            goldCountEl.textContent = player.gold;
+            bagPotionsCount.textContent = player.inventory.potions;
+            bagCrystalsCount.textContent = player.inventory.crystals;
+            bagAmuletsCount.textContent = player.inventory.amulets;
+            
+            // 如果沒水，使用藥水按鈕 disabled
+            btnUsePotion.disabled = player.inventory.potions <= 0;
+        }
+
+        function updateHPBars() {
+            // 我方 HP
+            const pPct = (player.hp / player.maxHp) * 100;
+            playerHpFill.style.width = `${pPct}%`;
+            playerHpText.textContent = `${player.hp}/${player.maxHp}`;
+            setHPColor(playerHpFill, player.hp);
+
+            // 敵方 HP
+            const mPct = (currentMonster.hp / currentMonster.maxHp) * 100;
+            monsterHpFill.style.width = `${mPct}%`;
+            monsterHpText.textContent = `${currentMonster.hp}/${currentMonster.maxHp}`;
+            setHPColor(monsterHpFill, currentMonster.hp);
+        }
+
+        function setHPColor(fillElement, hpValue) {
+            fillElement.classList.remove('danger-flash');
+            if (hpValue >= 50) {
+                fillElement.style.backgroundColor = 'var(--hp-green)';
+            } else if (hpValue >= 20) {
+                fillElement.style.backgroundColor = 'var(--hp-yellow)';
+            } else {
+                fillElement.style.backgroundColor = 'var(--hp-red)';
+                fillElement.classList.add('danger-flash');
+            }
+        }
+
+        // 浮現傷害數字
+        function popDamage(amount, unitId) {
+            const unit = document.getElementById(unitId);
+            const pop = document.createElement('div');
+            pop.classList.add('damage-pop');
+            pop.textContent = `-${amount}`;
+            pop.style.left = `${unit.offsetLeft + unit.offsetWidth / 2 - 20}px`;
+            pop.style.top = `${unit.offsetTop + 10}px`;
+            
+            // 暴擊字體放大並變色
+            if (amount === 50 && unitId === 'monster-unit') {
+                pop.style.color = '#fb923c';
+                pop.style.fontSize = '2.4rem';
+            }
+            
+            unit.parentElement.appendChild(pop);
+            setTimeout(() => pop.remove(), 800);
+        }
+
+        // 背包開關
+        function toggleBag(open) {
+            playSound('click');
+            if (open) {
+                bagDrawer.classList.add('open');
+                updateDashboard();
+            } else {
+                bagDrawer.classList.remove('open');
+            }
+        }
+
+        // 使用藥水
+        function usePotion() {
+            if (player.inventory.potions > 0 && player.hp < player.maxHp) {
+                player.inventory.potions--;
+                player.hp += 50;
+                if (player.hp > player.maxHp) player.hp = player.maxHp;
+                
+                totalPotionsUsed++;
+                playSound('buy'); // 喝水聲音複用 chime
+                updateHPBars();
+                updateDashboard();
+                showStatusToast("🧪 使用紅藥水，恢復了 50 點生命值！");
+            }
+        }
+
+        // 檢查暴擊水晶效果是否啟用，並渲染 Badge
+        function checkCriticalCrystalStatus() {
+            statusEffects.innerHTML = '';
+            if (isCriticalActive) {
+                const badge = document.createElement('span');
+                badge.classList.add('effect-badge');
+                badge.innerHTML = `<i class="fa-solid fa-gem"></i> 暴擊水晶`;
+                statusEffects.appendChild(badge);
+            }
+        }
+
+        // 提示小訊息 (Toast)
+        function showStatusToast(message) {
+            // 簡化利用題目框暫時顯示或用 CSS 另外做，為了簡潔，在題目區閃爍一秒或上方提示
+            // 在此我們在題目顯示區上方動態插入一個浮動 toast 提醒
+            const toast = document.createElement('div');
+            toast.style.position = 'absolute';
+            toast.style.top = '10px';
+            toast.style.left = '50%';
+            toast.style.transform = 'translateX(-50%)';
+            toast.style.background = 'rgba(15,23,42,0.9)';
+            toast.style.border = '1px solid var(--gold)';
+            toast.style.color = '#ffffff';
+            toast.style.padding = '0.5rem 1rem';
+            toast.style.borderRadius = '10px';
+            toast.style.fontSize = '0.85rem';
+            toast.style.fontWeight = '700';
+            toast.style.zIndex = '200';
+            toast.style.textAlign = 'center';
+            toast.style.whiteSpace = 'normal';
+            toast.style.width = '90%';
+            
+            gameWrapper.appendChild(toast);
+            toast.textContent = message;
+            
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.5s';
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 500);
+            }, 2500);
+        }
+
+        // --- 商店系統邏輯 ---
+        function openShop() {
+            toggleBag(false); // 防背包阻擋
+            battleScreen.style.display = 'none';
+            shopScreen.style.display = 'flex';
+            
+            // 更新按鈕購買狀態 (錢不夠就 disabled)
+            updateShopButtons();
+        }
+
+        function updateShopButtons() {
+            document.getElementById('btn-buy-potion').disabled = player.gold < 30;
+            document.getElementById('btn-buy-crystal').disabled = player.gold < 40 || player.inventory.crystals >= 1; // 攻擊水晶限囤 1 個
+            document.getElementById('btn-buy-amulet').disabled = player.gold < 80;
+        }
+
+        function buyItem(itemType, cost) {
+            if (player.gold >= cost) {
+                player.gold -= cost;
+                player.inventory[itemType]++;
+                playSound('buy');
+                updateDashboard();
+                updateShopButtons();
+                
+                showStatusToast(`🏪 購買成功！背包物品已增加。`);
+            }
+        }
+
+        function exitShop() {
+            // 消耗水晶以啟動暴擊
+            if (player.inventory.crystals > 0) {
+                player.inventory.crystals = 0;
+                isCriticalActive = true;
+            }
+
+            closeShop();
+            
+            const nextStage = gameStage + 1;
+            if (nextStage < MONSTERS.length) {
+                loadStage(nextStage);
+            } else {
+                // 5 關全過，獲勝
+                triggerVictory();
+            }
+        }
+
+        function closeShop() {
+            shopScreen.style.display = 'none';
+            battleScreen.style.display = 'flex';
+        }
+
+        // 遊戲獲勝通關
+        function triggerVictory() {
+            playSound('win');
+            // 寫入勇者之印憑證
+            localStorage.setItem('cert_warrior', '1');
+            if (!localStorage.getItem('adventure_start')) {
+                localStorage.setItem('adventure_start', Date.now().toString());
+            }
+            victoryOverlay.classList.remove('hidden');
+            victoryDesc.innerHTML = `
+                恭喜巫師！成功擊退所有怪物保護了王國！<br><br>
+                🎓 答對題數：<span style="color: var(--hp-green); font-weight:800;">${totalCorrectAnswers}</span> 題<br>
+                💰 剩餘金幣：<span style="color: var(--gold); font-weight:800;">${player.gold}</span> 金幣<br>
+                🧪 使用藥水：<span style="color: #a5b4fc; font-weight:800;">${totalPotionsUsed}</span> 瓶
+            `;
+        }
+
+        // 啟動流程
+        fetchQuestionBank();
+    </script>
+</body>
+</html>

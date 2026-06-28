@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>唐代詩人風格派別配對練習</title>
+    <!-- Google Fonts - Noto Serif TC for Classical Style -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            /* 古典中式配色 */
+            --bg-dark: #14110f; /* 墨黑 */
+            --bg-gradient: radial-gradient(circle, #2a1b15 0%, #0f0b08 100%);
+            --wood-dark: #2c1a11;
+            --gold-primary: #d9a752; /* 琉璃金 */
+            --gold-hover: #f5c77e;
+            --crimson: #991b1b; /* 硃砂紅 */
+            --crimson-light: #7f1d1d;
+            --cream-bg: #faf6f0; /* 宣紙白 */
+            --border-gold: 2px double var(--gold-primary);
+            --border-crimson: 2px solid var(--crimson);
+            
+            --success-green: #15803d;
+            --error-red: #b91c1c;
+            
+            --font-serif: 'Noto Serif TC', serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: var(--bg-gradient);
+            color: #f5efe6;
+            font-family: var(--font-serif);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            overflow-x: hidden;
+        }
+
+        /* 頂部標題 */
+        header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid rgba(217, 167, 82, 0.2);
+            padding-bottom: 1rem;
+            position: relative;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--gold-primary);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+            letter-spacing: 2px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        header p {
+            font-size: 0.95rem;
+            color: #d1c7bd;
+            margin-top: 0.4rem;
+            letter-spacing: 1px;
+        }
+
+        /* 遊戲主要版面 */
+        .game-layout {
+            display: grid;
+            grid-template-columns: 1.3fr 0.7fr;
+            gap: 1.5rem;
+            flex-grow: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* 左欄：詩風派別格區 */
+        .schools-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.2rem;
+        }
+
+        .school-card {
+            background: var(--cream-bg);
+            border: var(--border-gold);
+            border-radius: 12px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            position: relative;
+            transition: transform 0.2s;
+        }
+
+        .school-card.drag-over {
+            background: #fdfaf2;
+            box-shadow: 0 0 15px rgba(217, 167, 82, 0.5);
+            transform: scale(1.01);
+        }
+
+        .school-header {
+            text-align: center;
+            border-bottom: 2px solid var(--crimson);
+            padding-bottom: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .school-name {
+            font-size: 1.4rem;
+            font-weight: 900;
+            color: var(--crimson);
+            letter-spacing: 1px;
+        }
+
+        /* 掉落收集區 */
+        .drop-zone {
+            flex-grow: 1;
+            min-height: 140px;
+            border: 1px dashed rgba(153, 27, 27, 0.3);
+            border-radius: 8px;
+            background: rgba(217, 167, 82, 0.05);
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            transition: background-color 0.2s;
+        }
+
+        /* 右欄：待配對詩人卡片區 */
+        .pool-container {
+            background: rgba(44, 26, 17, 0.4);
+            border: 1px solid rgba(217, 167, 82, 0.2);
+            border-radius: 12px;
+            padding: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+            max-height: calc(100vh - 180px);
+            overflow-y: auto;
+        }
+
+        .pool-title {
+            font-size: 1.1rem;
+            color: var(--gold-primary);
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(217, 167, 82, 0.2);
+            padding-bottom: 0.5rem;
+        }
+
+        .pool-cards {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            align-content: flex-start;
+        }
+
+        /* 詩人人物卡 */
+        .poet-card {
+            background: #231c19;
+            border: var(--border-crimson);
+            border-radius: 8px;
+            padding: 0.65rem;
+            color: #f5efe6;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+            font-weight: 600;
+            font-size: 1rem;
+            position: relative;
+        }
+
+        .poet-card:active {
+            cursor: grabbing;
+        }
+
+        .poet-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(153, 27, 27, 0.4);
+            background: #2f2521;
+        }
+
+        .poet-card .poet-icon {
+            font-size: 1.25rem;
+        }
+
+        /* 被點選狀態 (點擊配對輔助) */
+        .poet-card.selected {
+            outline: 2px solid var(--gold-primary);
+            box-shadow: 0 0 12px var(--gold-primary);
+            background: #3a2e29;
+        }
+
+        /* 正確配對後的卡片縮圖 */
+        .poet-card.matched {
+            background: #dcfce7;
+            border: 1px solid #16a34a;
+            color: #14532d;
+            font-size: 0.85rem;
+            padding: 0.35rem 0.6rem;
+            border-radius: 6px;
+            cursor: default;
+            box-shadow: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            animation: match-pulse 0.4s ease-out;
+        }
+
+        .poet-card.matched:hover {
+            transform: none;
+            background: #dcfce7;
+            box-shadow: none;
+        }
+
+        /* 錯誤閃紅動畫 */
+        .poet-card.error-shake {
+            animation: error-shake-anim 0.3s ease-in-out;
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #ef4444;
+        }
+
+        /* 計數板 */
+        .stats-panel {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+            margin-top: 1rem;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--gold-primary);
+        }
+
+        .stat-item span {
+            color: #ffffff;
+            font-family: monospace;
+            font-size: 1.25rem;
+        }
+
+        /* 錯誤閃紅與彈回動畫 */
+        @keyframes error-shake-anim {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        @keyframes match-pulse {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+
+        /* 過關遮罩 */
+        .victory-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 11, 8, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .victory-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .victory-box {
+            background: var(--cream-bg);
+            border: 4px double var(--gold-primary);
+            border-radius: 16px;
+            padding: 3rem;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+            color: #2c1a11;
+            position: relative;
+        }
+
+        .victory-box h2 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--crimson);
+            margin-bottom: 1rem;
+            letter-spacing: 2px;
+        }
+
+        .victory-box p {
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+            color: #4a3728;
+            font-weight: 600;
+        }
+
+        .btn-restart {
+            background: var(--crimson);
+            color: #ffffff;
+            border: 2px solid var(--gold-primary);
+            padding: 0.75rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(153, 27, 27, 0.4);
+            transition: all 0.2s;
+        }
+
+        .btn-restart:hover {
+            background: #be123c;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(153, 27, 27, 0.6);
+        }
+
+        .btn-restart:active {
+            transform: translateY(1px);
+        }
+
+        /* 金色煙火粒子 Canvas */
+        #victory-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .victory-content-wrapper {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* 輔助說明 */
+        .mobile-instruction {
+            display: none;
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--gold-primary);
+            margin-top: 0.5rem;
+        }
+
+        /* RWD 行動裝置設計 */
+        @media (max-width: 820px) {
+            body {
+                padding: 1rem 0.5rem;
+            }
+
+            header h1 {
+                font-size: 1.6rem;
+            }
+
+            .game-layout {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            /* 左欄朝代格變為 2x2 */
+            .schools-container {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.75rem;
+            }
+
+            .school-card {
+                padding: 0.75rem;
+            }
+
+            .school-name {
+                font-size: 1.1rem;
+            }
+
+            .drop-zone {
+                min-height: 110px;
+            }
+
+            /* 右欄人物池變為底部橫向滑動區 */
+            .pool-container {
+                max-height: 180px;
+                padding: 0.75rem;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                border-radius: 12px 12px 0 0;
+                border-left: none;
+                border-right: none;
+                border-bottom: none;
+                background: #1c1512;
+                z-index: 100;
+            }
+
+            .pool-title {
+                display: none; /* 縮小空間 */
+            }
+
+            .pool-cards {
+                display: flex;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                gap: 0.6rem;
+                width: 100%;
+                padding-bottom: 0.5rem;
+                scroll-snap-type: x mandatory;
+            }
+
+            .poet-card {
+                flex: 0 0 120px;
+                scroll-snap-align: start;
+                justify-content: center;
+                text-align: center;
+                flex-direction: column;
+                font-size: 0.9rem;
+                padding: 0.5rem;
+            }
+
+            .poet-card .poet-icon {
+                font-size: 1.5rem;
+            }
+
+            /* 給主畫面留底距以防被底部覆蓋 */
+            .game-layout {
+                margin-bottom: 190px;
+            }
+
+            .mobile-instruction {
+                display: block;
+            }
+        }
+    /* ── 回到地圖按鈕 ── */
+    .btn-back-map {
+        position: fixed;
+        top: 1rem;
+        left: 1rem;
+        z-index: 9999;
+        background: rgba(0,0,0,0.55);
+        border: 1.5px solid rgba(217,167,82,0.35);
+        color: #d9a752;
+        padding: .45rem 1rem;
+        border-radius: 10px;
+        font-family: 'Noto Serif TC', serif;
+        font-size: .82rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        transition: all .2s;
+        backdrop-filter: blur(6px);
+    }
+    .btn-back-map:hover { background: rgba(0,0,0,0.75); border-color: #d9a752; }
+    </style>
+</head>
+<body>
+    <a class="btn-back-map" href="../大冒險地圖/index.html">← 回到大地圖</a>
+
+    <header>
+        <h1><i class="fa-solid fa-scroll"></i> 唐代詩風派別配對</h1>
+        <p>請將右側的詩人拖曳至左側對應的詩歌流派中！</p>
+        <!-- 行動端操作提示 -->
+        <div class="mobile-instruction">
+            <i class="fa-solid fa-hand-pointer"></i> 提示：手機上可點選詩人，再點選流派格子進行配對。
+        </div>
+    </header>
+
+    <div class="game-layout">
+        <!-- 左欄：流派卡格 -->
+        <div class="schools-container" id="schools-container">
+            <!-- 動態生成流派 -->
+        </div>
+
+        <!-- 右欄：詩人池 -->
+        <div class="pool-container">
+            <div class="pool-title">待分類詩人</div>
+            <div class="pool-cards" id="pool-cards">
+                <!-- 動態生成詩人 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 計數顯示 -->
+    <div class="stats-panel">
+        <div class="stat-item">配對次數：<span id="attempt-count">0</span></div>
+        <div class="stat-item">已正確歸類：<span id="correct-count">0</span> / <span id="total-count">0</span></div>
+    </div>
+
+    <!-- 過關畫面遮罩 -->
+    <div class="victory-overlay" id="victory-overlay">
+        <div class="victory-box">
+            <canvas id="victory-canvas"></canvas>
+            <div class="victory-content-wrapper">
+                <h2>🏆 功成名就</h2>
+                <p>恭喜您完美將所有唐代大詩人歸宗派別！</p>
+                <p style="font-size: 1.2rem; color: #1f2937;">
+                    總嘗試配對次數：<span id="final-attempts" style="color: var(--crimson); font-weight: 800;">0</span> 次
+                </p>
+                <button class="btn-restart" onclick="restartGame()">再試一次</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 核心題目資料 ---
+        const SCHOOLS = [
+            { id: 1, name: "山水田園派" },
+            { id: 2, name: "社會寫實派" },
+            { id: 3, name: "浪漫派" },
+            { id: 4, name: "邊塞派" }
+        ];
+
+        // 依據國中歷史與國文標準，修正並補充至 16 位詩人
+        const POETS = [
+            { id: 'e1',  school_id: 3, text: "李白",     icon: "🍶" }, // 浪漫派 (詩仙)
+            { id: 'e2',  school_id: 2, text: "杜甫",     icon: "✍️" }, // 社會寫實 (詩聖)
+            { id: 'e3',  school_id: 3, text: "劉禹錫",   icon: "🦅" }, // 浪漫派 (詩豪)
+            { id: 'e4',  school_id: 1, text: "王維",     icon: "🧘" }, // 山水田園 (詩佛)
+            { id: 'e5',  school_id: 1, text: "孟浩然",   icon: "⛰️" }, // 山水田園 (孟山人)
+            { id: 'e6',  school_id: 3, text: "杜牧",     icon: "🍁" }, // 浪漫/綺麗派
+            { id: 'e7',  school_id: 2, text: "白居易",   icon: "📜" }, // 社會寫實 (詩魔)
+            { id: 'e8',  school_id: 4, text: "王昌齡",   icon: "🏹" }, // 邊塞派 (詩家夫子)
+            { id: 'e9',  school_id: 4, text: "高適",     icon: "🛡️" }, // 邊塞派
+            { id: 'e10', school_id: 4, text: "岑參",     icon: "❄️" }, // 邊塞派
+            { id: 'e11', school_id: 1, text: "柳宗元",   icon: "🎣" }, // 山水田園 (山水遊記大師)
+            { id: 'e12', school_id: 3, text: "李賀",     icon: "👻" }, // 浪漫/奇詭派 (詩鬼)
+            { id: 'e13', school_id: 4, text: "王之渙",   icon: "🏯" }, // 邊塞派
+            { id: 'e14', school_id: 1, text: "韋應物",   icon: "🌿" }, // 山水田園派
+            { id: 'e15', school_id: 2, text: "元稹",     icon: "✉️" }, // 社會寫實派
+            { id: 'e16', school_id: 4, text: "盧綸",     icon: "🌙" }  // 邊塞派
+        ];
+
+        // --- 音效合成系統 (Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const now = audioCtx.currentTime;
+            switch (type) {
+                case 'success': {
+                    // 正確：柔和上升的和弦
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.06); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.12); // G5
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                    break;
+                }
+                case 'error': {
+                    // 錯誤：短沉的低音雙音
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.setValueAtTime(120, now + 0.08);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.28);
+                    break;
+                }
+                case 'win': {
+                    // 通關：喜慶華麗的大樂章
+                    const notes = [329.63, 392.00, 523.25, 659.25, 783.99, 1046.50]; // E4~C6
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                        gain.gain.setValueAtTime(0, now);
+                        gain.gain.linearRampToValueAtTime(0.08, now + idx * 0.08 + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.4);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.08);
+                        osc.stop(now + idx * 0.08 + 0.45);
+                    });
+                    break;
+                }
+                case 'click': {
+                    // 選取：極輕按鈕點擊
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(1000, now);
+                    gain.gain.setValueAtTime(0.03, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.04);
+                    break;
+                }
+            }
+        }
+
+        // --- 金色慶祝煙火 Canvas 系統 ---
+        const canvas = document.getElementById('victory-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let winAnimationId = null;
+
+        function resizeCanvas() {
+            const box = canvas.parentElement.getBoundingClientRect();
+            canvas.width = box.width;
+            canvas.height = box.height;
+        }
+
+        class GoldSpark {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 3 + 1.5;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 3.5 + 1;
+                this.speedX = Math.cos(angle) * speed;
+                this.speedY = Math.sin(angle) * speed;
+                this.gravity = 0.04;
+                // 漸層金光
+                this.color = `hsl(${Math.random() * 15 + 35}, 100%, ${Math.random() * 20 + 60}%)`;
+                this.opacity = 1;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.speedY += this.gravity;
+                this.opacity -= 0.015;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function triggerWinParticles() {
+            resizeCanvas();
+            particles = [];
+            
+            function loop() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // 隨機在中央區域產生金色爆炸火花
+                if (Math.random() < 0.15) {
+                    const fireworkX = Math.random() * (canvas.width * 0.6) + canvas.width * 0.2;
+                    const fireworkY = Math.random() * (canvas.height * 0.5) + canvas.height * 0.15;
+                    for (let i = 0; i < 25; i++) {
+                        particles.push(new GoldSpark(fireworkX, fireworkY));
+                    }
+                }
+                
+                particles = particles.filter(p => p.opacity > 0);
+                particles.forEach(p => {
+                    p.update();
+                    p.draw();
+                });
+                
+                winAnimationId = requestAnimationFrame(loop);
+            }
+            loop();
+        }
+
+        function stopWinParticles() {
+            if (winAnimationId) cancelAnimationFrame(winAnimationId);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // --- 拖放及點擊配對邏輯 ---
+        let attemptCount = 0;
+        let correctCount = 0;
+        let activeDraggedPoet = null; // 紀錄目前拖曳的詩人元件
+        let selectedPoetObj = null;   // 行動端點擊選取的詩人資料
+
+        const schoolsContainer = document.getElementById('schools-container');
+        const poolCards = document.getElementById('pool-cards');
+        const attemptCountEl = document.getElementById('attempt-count');
+        const correctCountEl = document.getElementById('correct-count');
+        const totalCountEl = document.getElementById('total-count');
+        const victoryOverlay = document.getElementById('victory-overlay');
+        const finalAttemptsEl = document.getElementById('final-attempts');
+
+        // 洗牌陣列
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // 渲染初始化介面
+        function setupGame() {
+            schoolsContainer.innerHTML = '';
+            poolCards.innerHTML = '';
+            attemptCount = 0;
+            correctCount = 0;
+            activeDraggedPoet = null;
+            selectedPoetObj = null;
+
+            attemptCountEl.textContent = attemptCount;
+            correctCountEl.textContent = correctCount;
+            totalCountEl.textContent = POETS.length;
+            victoryOverlay.classList.remove('active');
+            stopWinParticles();
+
+            // 1. 建立流派格 (左欄)
+            SCHOOLS.forEach(school => {
+                const card = document.createElement('div');
+                card.classList.add('school-card');
+                card.dataset.schoolId = school.id;
+                
+                card.innerHTML = `
+                    <div class="school-header">
+                        <div class="school-name">${school.name}</div>
+                    </div>
+                    <div class="drop-zone" id="drop-zone-${school.id}"></div>
+                `;
+
+                // 拖曳進入事件
+                card.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    card.classList.add('drag-over');
+                });
+
+                card.addEventListener('dragleave', () => {
+                    card.classList.remove('drag-over');
+                });
+
+                card.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    card.classList.remove('drag-over');
+                    if (activeDraggedPoet) {
+                        const poetId = activeDraggedPoet.dataset.poetId;
+                        handleMatchAttempt(poetId, school.id, card);
+                    }
+                });
+
+                // 行動端點擊事件 (配對落點)
+                card.addEventListener('click', () => {
+                    if (selectedPoetObj) {
+                        handleMatchAttempt(selectedPoetObj.id, school.id, card);
+                    }
+                });
+
+                schoolsContainer.appendChild(card);
+            });
+
+            // 2. 打亂詩人順序並渲染 (右欄)
+            const shuffledPoets = shuffle([...POETS]);
+            shuffledPoets.forEach(poet => {
+                const card = document.createElement('div');
+                card.classList.add('poet-card');
+                card.draggable = true;
+                card.dataset.poetId = poet.id;
+                card.id = `poet-card-${poet.id}`;
+                
+                card.innerHTML = `
+                    <span class="poet-icon">${poet.icon}</span>
+                    <span>${poet.text}</span>
+                `;
+
+                // 拖曳開始
+                card.addEventListener('dragstart', (e) => {
+                    activeDraggedPoet = card;
+                    e.dataTransfer.setData('text/plain', poet.id);
+                    // 設定拖曳陰影效果
+                    setTimeout(() => card.style.opacity = '0.4', 0);
+                });
+
+                // 拖曳結束
+                card.addEventListener('dragend', () => {
+                    card.style.opacity = '1';
+                    activeDraggedPoet = null;
+                });
+
+                // 點擊事件（電腦點擊選取與手機點擊）
+                card.addEventListener('click', (e) => {
+                    e.stopPropagation(); // 阻止氣泡傳播
+                    playSound('click');
+                    
+                    // 取消其他張卡的選取狀態
+                    document.querySelectorAll('.poet-card').forEach(el => el.classList.remove('selected'));
+                    
+                    if (selectedPoetObj && selectedPoetObj.id === poet.id) {
+                        // 重複點選則取消
+                        selectedPoetObj = null;
+                    } else {
+                        // 設定為當前選取
+                        selectedPoetObj = poet;
+                        card.classList.add('selected');
+                    }
+                });
+
+                poolCards.appendChild(card);
+            });
+        }
+
+        // 處理匹配判定
+        function handleMatchAttempt(poetId, targetSchoolId, targetCardElement) {
+            const poetData = POETS.find(p => p.id === poetId);
+            const poetElement = document.getElementById(`poet-card-${poetId}`);
+            
+            if (!poetData || !poetElement) return;
+
+            attemptCount++;
+            attemptCountEl.textContent = attemptCount;
+
+            // 判定正確
+            if (poetData.school_id === targetSchoolId) {
+                correctCount++;
+                correctCountEl.textContent = correctCount;
+                playSound('success');
+
+                // 轉換為精簡的小卡格式
+                poetElement.draggable = false;
+                poetElement.classList.remove('selected');
+                poetElement.classList.add('matched');
+                
+                // 行動端點擊狀態重設
+                selectedPoetObj = null;
+
+                // 移入對應的流派卡掉落區內
+                const dropZone = targetCardElement.querySelector('.drop-zone');
+                dropZone.appendChild(poetElement);
+
+                // 檢查是否全部分類完成
+                checkVictory();
+            } else {
+                // 判定失敗：錯誤震動提示
+                playSound('error');
+                poetElement.classList.add('error-shake');
+                poetElement.classList.remove('selected');
+                selectedPoetObj = null;
+
+                // 移除抖動 Class 並還原
+                setTimeout(() => {
+                    poetElement.classList.remove('error-shake');
+                }, 300);
+            }
+        }
+
+        // 檢查通關
+        function checkVictory() {
+            if (correctCount === POETS.length) {
+                // 寫入憑證
+                localStorage.setItem('cert_dynasty', '1');
+                if (!localStorage.getItem('adventure_start')) {
+                    localStorage.setItem('adventure_start', Date.now().toString());
+                }
+                setTimeout(() => {
+                    playSound('win');
+                    victoryOverlay.classList.add('active');
+                    finalAttemptsEl.textContent = attemptCount;
+                    triggerWinParticles();
+                }, 400);
+            }
+        }
+
+        function restartGame() {
+            setupGame();
+        }
+
+        // 監聽全局點擊以取消選取狀態
+        document.addEventListener('click', () => {
+            selectedPoetObj = null;
+            document.querySelectorAll('.poet-card').forEach(el => el.classList.remove('selected'));
+        });
+
+        // 啟動遊戲
+        setupGame();
+    </script>
+</body>
+</html>

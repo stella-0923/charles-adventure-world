@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>經典踩地雷 - Minimalist Material</title>
+    <!-- Google Fonts - Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            /* Material 簡約現代淺色主題 */
+            --bg-page: #f1f5f9; /* Slate 100 */
+            --bg-card: #ffffff;
+            --border-color: #e2e8f0; /* Slate 200 */
+            
+            /* 重點色：Material Indigo */
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --primary-light: #e0e7ff;
+            --primary-glow: rgba(79, 70, 229, 0.15);
+            
+            --text-primary: #0f172a; /* Slate 900 */
+            --text-secondary: #64748b; /* Slate 500 */
+            
+            /* 棋格狀態配色 */
+            --cell-unrevealed: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            --cell-unrevealed-hover: linear-gradient(135deg, #e2e8f0, #cbd5e1);
+            --cell-revealed: #f8fafc;
+            
+            /* 馬卡龍數字配色 */
+            --color-1: #3b82f6; /* 溫和藍 */
+            --color-2: #10b981; /* 薄荷綠 */
+            --color-3: #f43f5e; /* 珊瑚紅 */
+            --color-4: #8b5cf6; /* 薰衣草紫 */
+            --color-5: #f97316; /* 蜜桃橙 */
+            --color-6: #06b6d4; /* 綠松石藍 */
+            --color-7: #64748b; /* 鼠尾草灰 */
+            --color-8: #d946ef; /* 玫瑰粉紫 */
+            
+            --font-main: 'Inter', 'Noto Sans TC', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 全螢幕煙火與粒子 Canvas */
+        #celebration-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* 遊戲容器 */
+        .game-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 28px;
+            padding: 2.2rem;
+            box-shadow: 
+                0 10px 15px -3px rgba(0, 0, 0, 0.05),
+                0 20px 25px -5px rgba(0, 0, 0, 0.03),
+                0 30px 50px -10px rgba(0, 0, 0, 0.08);
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* 標題 */
+        .game-title-area {
+            text-align: center;
+        }
+
+        .game-title-area h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.5px;
+            margin-bottom: 0.25rem;
+        }
+
+        .game-title-area p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* 儀表板 */
+        .dashboard {
+            background: #f8fafc;
+            border: 1px solid #f1f5f9;
+            border-radius: 20px;
+            width: 100%;
+            padding: 0.8rem 1.4rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .stat-box {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.15rem;
+            font-weight: 700;
+            min-width: 75px;
+        }
+
+        .stat-box.mines {
+            color: #ef4444; /* 紅色地雷標記 */
+        }
+
+        .stat-box.timer {
+            color: var(--primary);
+            justify-content: flex-end;
+        }
+
+        .stat-value {
+            font-family: 'Inter', monospace;
+            font-size: 1.3rem;
+            font-weight: 800;
+        }
+
+        /* Material 笑臉重開按鈕 */
+        .btn-restart {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            font-size: 1.4rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.08), 0 2px 4px -1px rgba(0,0,0,0.03);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-restart:hover {
+            transform: scale(1.08) translateY(-1px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 15px -3px var(--primary-glow), 0 4px 6px -2px var(--primary-glow);
+        }
+
+        .btn-restart:active {
+            transform: scale(0.95);
+        }
+
+        /* 踩地雷棋盤 */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            gap: 6px;
+            background: #f1f5f9;
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            border-radius: 20px;
+            width: 100%;
+            aspect-ratio: 1;
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.5s ease;
+        }
+
+        /* 棋盤爆炸震動動畫 */
+        .board.detonated {
+            background-color: #fee2e2 !important; /* 瞬間變紅 */
+            border-color: #ef4444 !important;
+            animation: board-shake 0.5s ease-in-out;
+        }
+
+        @keyframes board-shake {
+            0%, 100% { transform: translate(0, 0); }
+            10%, 30%, 50%, 70%, 90% { transform: translate(-4px, -2px); }
+            20%, 40%, 60%, 80% { transform: translate(4px, 2px); }
+        }
+
+        /* 棋格 3D 翻轉結構 */
+        .cell {
+            perspective: 1000px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            aspect-ratio: 1;
+        }
+
+        .cell-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.2);
+        }
+
+        /* 翻開時 X 軸翻轉 180 度 */
+        .cell.revealed .cell-inner {
+            transform: rotateX(180deg);
+        }
+
+        .cell-front, .cell-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 800;
+            font-size: 1.15rem;
+        }
+
+        /* 未翻開面 */
+        .cell-front {
+            background: var(--cell-unrevealed);
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+            transition: background 0.15s;
+        }
+
+        .cell:hover:not(.revealed) .cell-front {
+            background: var(--cell-unrevealed-hover);
+        }
+
+        /* 翻開面 (預先旋轉 180 度) */
+        .cell-back {
+            background: var(--cell-revealed);
+            border: 1px solid #e2e8f0;
+            transform: rotateX(180deg);
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.06);
+        }
+
+        /* 插旗樣式與小幅彈跳動畫 */
+        .cell-front i.fa-flag {
+            color: #ef4444;
+            filter: drop-shadow(0 2px 4px rgba(239, 68, 68, 0.2));
+            animation: flag-bounce 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.5);
+        }
+
+        @keyframes flag-bounce {
+            0% { transform: scale(0.5) translateY(0); }
+            50% { transform: scale(1.3) translateY(-6px); }
+            70% { transform: scale(0.9) translateY(2px); }
+            100% { transform: scale(1) translateY(0); }
+        }
+
+        /* 爆炸地雷格子 */
+        .cell.mine-exploded .cell-back {
+            background: radial-gradient(circle, #f43f5e, #dc2626) !important;
+            border-color: #b91c1c;
+            color: white;
+            box-shadow: 0 0 12px rgba(244, 63, 94, 0.6);
+        }
+
+        /* 馬卡龍數字配色 */
+        .num-1 { color: var(--color-1); }
+        .num-2 { color: var(--color-2); }
+        .num-3 { color: var(--color-3); }
+        .num-4 { color: var(--color-4); }
+        .num-5 { color: var(--color-5); }
+        .num-6 { color: var(--color-6); }
+        .num-7 { color: var(--color-7); }
+        .num-8 { color: var(--color-8); }
+
+        /* 結果覆蓋層 */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 28px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .overlay-title {
+            font-size: 2.2rem;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+        }
+
+        .overlay.win .overlay-title {
+            color: #10b981;
+        }
+
+        .overlay.lose .overlay-title {
+            color: #ef4444;
+        }
+
+        .overlay-desc {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .btn-play-again {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.6rem;
+            font-weight: 700;
+            font-size: 1rem;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px var(--primary-glow);
+            transition: all 0.2s;
+        }
+
+        .btn-play-again:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-play-again:active {
+            transform: translateY(1px);
+        }
+
+        /* 輔助文字 */
+        .instructions {
+            margin-top: 1rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 1.2rem;
+            font-weight: 500;
+        }
+
+        .instructions span {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 全螢幕慶祝 Canvas -->
+    <canvas id="celebration-canvas"></canvas>
+
+    <div class="game-container">
+        <!-- 結果覆蓋層 -->
+        <div class="overlay" id="overlay">
+            <div class="overlay-title" id="overlay-title">MISSION COMPLETED</div>
+            <div class="overlay-desc" id="overlay-desc">用時 0 秒</div>
+            <button class="btn-play-again" onclick="restartGame()">再玩一局</button>
+        </div>
+
+        <!-- 標題區 -->
+        <div class="game-title-area">
+            <h1>經典踩地雷</h1>
+            <p>Minimalist Material Edition</p>
+        </div>
+
+        <!-- 儀表板 -->
+        <div class="dashboard">
+            <!-- 剩餘地雷 -->
+            <div class="stat-box mines">
+                <i class="fa-solid fa-bomb"></i>
+                <div class="stat-value" id="mines-count">10</div>
+            </div>
+
+            <!-- 笑臉按鈕 -->
+            <button class="btn-restart" id="restart-btn" onclick="restartGame()">😊</button>
+
+            <!-- 計時器 -->
+            <div class="stat-box timer">
+                <i class="fa-regular fa-clock"></i>
+                <div class="stat-value" id="timer-count">000</div>
+            </div>
+        </div>
+
+        <!-- 棋盤 -->
+        <div class="board" id="board" oncontextmenu="return false;"></div>
+
+        <!-- 操作指南 -->
+        <div class="instructions">
+            <span><i class="fa-solid fa-mouse-left-click" style="color: var(--primary);"></i> 左鍵：翻開格子</span>
+            <span><i class="fa-solid fa-mouse-right-click" style="color: #ef4444;"></i> 右鍵：插旗 🚩</span>
+        </div>
+    </div>
+
+    <script>
+        // --- Web Audio API 聲效合成器 ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            const now = audioCtx.currentTime;
+            
+            switch (type) {
+                case 'click': {
+                    // 翻開格子：短促清脆的啵啵聲
+                    const osc = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(800, now);
+                    osc.frequency.exponentialRampToValueAtTime(300, now + 0.05);
+                    
+                    gainNode.gain.setValueAtTime(0.12, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    
+                    osc.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.06);
+                    break;
+                }
+                case 'flag': {
+                    // 插旗：輕巧明亮的二重和弦
+                    const osc = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, now);
+                    osc.frequency.setValueAtTime(850, now + 0.04);
+                    
+                    gainNode.gain.setValueAtTime(0.08, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    
+                    osc.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.16);
+                    break;
+                }
+                case 'explode': {
+                    // 觸雷：震撼的低頻噪音與下降正弦波
+                    const osc = audioCtx.createOscillator();
+                    const oscLow = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+                    
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(120, now);
+                    osc.frequency.exponentialRampToValueAtTime(10, now + 0.6);
+                    
+                    oscLow.type = 'triangle';
+                    oscLow.frequency.setValueAtTime(70, now);
+                    oscLow.frequency.exponentialRampToValueAtTime(5, now + 0.6);
+                    
+                    gainNode.gain.setValueAtTime(0.35, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+                    
+                    osc.connect(gainNode);
+                    oscLow.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    
+                    osc.start(now);
+                    osc.stop(now + 0.7);
+                    oscLow.start(now);
+                    oscLow.stop(now + 0.7);
+                    break;
+                }
+                case 'win': {
+                    // 獲勝：大調和弦節節高升
+                    const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50]; // C4~C6
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gainNode = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+                        
+                        gainNode.gain.setValueAtTime(0, now);
+                        gainNode.gain.linearRampToValueAtTime(0.08, now + idx * 0.07 + 0.02);
+                        gainNode.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.45);
+                        
+                        osc.connect(gainNode);
+                        gainNode.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.07);
+                        osc.stop(now + idx * 0.07 + 0.5);
+                    });
+                    break;
+                }
+            }
+        }
+
+        // --- 全螢幕煙火與粒子系統 ---
+        const canvas = document.getElementById('celebration-canvas');
+        const ctx = canvas.getContext('2d');
+        let celebrationActive = false;
+        let animationFrameId = null;
+        let particles = [];
+        let fireworks = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // 星星粒子 (從上方撒落)
+        class StarParticle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 8 + 5;
+                this.speedX = Math.random() * 3 - 1.5;
+                this.speedY = Math.random() * 2 + 1.5;
+                // 馬卡龍色系星星
+                this.color = `hsl(${Math.random() * 360}, 90%, 75%)`;
+                this.angle = Math.random() * Math.PI * 2;
+                this.spin = Math.random() * 0.08 - 0.04;
+                this.opacity = 1;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.angle += this.spin;
+                this.opacity -= 0.004;
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                ctx.globalAlpha = this.opacity;
+                ctx.fillStyle = this.color;
+                
+                // 畫五角星
+                ctx.beginPath();
+                for (let i = 0; i < 5; i++) {
+                    ctx.lineTo(0, -this.size);
+                    ctx.rotate(Math.PI / 5);
+                    ctx.lineTo(0, -this.size / 2.2);
+                    ctx.rotate(Math.PI / 5);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // 煙火火箭
+        class Firework {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height;
+                this.targetY = Math.random() * (canvas.height * 0.5) + canvas.height * 0.15;
+                this.speedY = Math.random() * 5 + 6;
+                this.color = `hsl(${Math.random() * 360}, 100%, 70%)`;
+                this.exploded = false;
+            }
+            update() {
+                if (!this.exploded) {
+                    this.y -= this.speedY;
+                    if (this.y <= this.targetY) {
+                        this.exploded = true;
+                        this.explode();
+                    }
+                }
+            }
+            draw() {
+                if (!this.exploded) {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, 4, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                }
+            }
+            explode() {
+                // 發射火花
+                for (let i = 0; i < 40; i++) {
+                    particles.push(new Spark(this.x, this.y, this.color));
+                }
+            }
+        }
+
+        // 煙火爆炸火花
+        class Spark {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.size = Math.random() * 3.5 + 1;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 4.5 + 1.5;
+                this.speedX = Math.cos(angle) * speed;
+                this.speedY = Math.sin(angle) * speed;
+                this.gravity = 0.04;
+                this.opacity = 1;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.speedY += this.gravity;
+                this.opacity -= 0.016;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function startCelebration() {
+            resizeCanvas();
+            celebrationActive = true;
+            particles = [];
+            fireworks = [];
+            
+            // 初始灑落的星星
+            for (let i = 0; i < 60; i++) {
+                particles.push(new StarParticle(Math.random() * canvas.width, Math.random() * -canvas.height));
+            }
+            
+            function loop() {
+                if (!celebrationActive) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // 每隔一段時間灑落新星星
+                if (Math.random() < 0.25) {
+                    particles.push(new StarParticle(Math.random() * canvas.width, 0));
+                }
+                
+                // 隨機施放煙火
+                if (Math.random() < 0.04) {
+                    fireworks.push(new Firework());
+                }
+                
+                // 更新星星與火花
+                particles = particles.filter(p => p.opacity > 0);
+                particles.forEach(p => {
+                    p.update();
+                    p.draw();
+                });
+                
+                // 更新煙火火箭
+                fireworks = fireworks.filter(f => !f.exploded);
+                fireworks.forEach(f => {
+                    f.update();
+                    f.draw();
+                });
+                
+                animationFrameId = requestAnimationFrame(loop);
+            }
+            loop();
+        }
+
+        function stopCelebration() {
+            celebrationActive = false;
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // --- 踩地雷遊戲邏輯 ---
+        const BOARD_SIZE = 9;
+        const MINE_COUNT = 10;
+
+        let board = [];
+        let minesLeft = MINE_COUNT;
+        let timer = 0;
+        let timerInterval = null;
+        let isFirstClick = true;
+        let isGameOver = false;
+        
+        const boardEl = document.getElementById('board');
+        const minesCountEl = document.getElementById('mines-count');
+        const timerCountEl = document.getElementById('timer-count');
+        const restartBtn = document.getElementById('restart-btn');
+        const overlay = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlay-title');
+        const overlayDesc = document.getElementById('overlay-desc');
+
+        // 初始化棋盤
+        function initBoard() {
+            boardEl.innerHTML = '';
+            boardEl.className = 'board'; // 清除震動狀態
+            board = [];
+            isFirstClick = true;
+            isGameOver = false;
+            minesLeft = MINE_COUNT;
+            timer = 0;
+            clearInterval(timerInterval);
+            timerInterval = null;
+            
+            minesCountEl.textContent = minesLeft;
+            timerCountEl.textContent = '000';
+            restartBtn.textContent = '😊';
+            overlay.classList.remove('active', 'win', 'lose');
+            stopCelebration();
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                board[r] = [];
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    // 建立 3D 結構的格容器
+                    const cellEl = document.createElement('button');
+                    cellEl.classList.add('cell');
+                    
+                    const cellInner = document.createElement('div');
+                    cellInner.classList.add('cell-inner');
+                    
+                    const cellFront = document.createElement('div');
+                    cellFront.classList.add('cell-front');
+                    
+                    const cellBack = document.createElement('div');
+                    cellBack.classList.add('cell-back');
+                    
+                    cellInner.appendChild(cellFront);
+                    cellInner.appendChild(cellBack);
+                    cellEl.appendChild(cellInner);
+
+                    // 左鍵翻開
+                    cellEl.addEventListener('click', () => handleCellClick(r, c));
+                    
+                    // 右鍵插旗
+                    cellEl.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        handleCellRightClick(r, c);
+                    });
+
+                    boardEl.appendChild(cellEl);
+
+                    board[r][c] = {
+                        row: r,
+                        col: c,
+                        isMine: false,
+                        isRevealed: false,
+                        isFlagged: false,
+                        neighborMines: 0,
+                        element: cellEl,
+                        inner: cellInner,
+                        front: cellFront,
+                        back: cellBack
+                    };
+                }
+            }
+        }
+
+        // 開始計時器
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timer++;
+                timerCountEl.textContent = String(timer).padStart(3, '0');
+            }, 1000);
+        }
+
+        // 放置地雷（確保第一步安全）
+        function placeMines(startRow, startCol) {
+            let placed = 0;
+            while (placed < MINE_COUNT) {
+                const r = Math.floor(Math.random() * BOARD_SIZE);
+                const c = Math.floor(Math.random() * BOARD_SIZE);
+
+                const isTooClose = Math.abs(r - startRow) <= 1 && Math.abs(c - startCol) <= 1;
+                
+                if (!board[r][c].isMine && !isTooClose) {
+                    board[r][c].isMine = true;
+                    placed++;
+                }
+            }
+
+            // 計算周邊地雷數
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c].isMine) continue;
+                    
+                    let count = 0;
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            const nr = r + dr;
+                            const nc = c + dc;
+                            if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
+                                if (board[nr][nc].isMine) count++;
+                            }
+                        }
+                    }
+                    board[r][c].neighborMines = count;
+                }
+            }
+        }
+
+        // 處理左鍵點擊
+        function handleCellClick(row, col) {
+            if (isGameOver) return;
+            
+            const cell = board[row][col];
+            if (cell.isRevealed || cell.isFlagged) return;
+
+            if (isFirstClick) {
+                isFirstClick = false;
+                placeMines(row, col);
+                startTimer();
+            }
+
+            if (cell.isMine) {
+                triggerGameOver(row, col);
+                return;
+            }
+
+            playSound('click');
+            revealCell(row, col);
+            checkVictory();
+        }
+
+        // 遞迴展開 (Cascade)
+        function revealCell(row, col) {
+            const cell = board[row][col];
+            if (cell.isRevealed || cell.isFlagged) return;
+
+            cell.isRevealed = true;
+            cell.element.classList.add('revealed');
+
+            if (cell.neighborMines > 0) {
+                cell.back.textContent = cell.neighborMines;
+                cell.back.classList.add(`num-${cell.neighborMines}`);
+            } else {
+                // 若為空格，則自動展開周圍
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        const nr = row + dr;
+                        const nc = col + dc;
+                        if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
+                            revealCell(nr, nc);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 處理右鍵點擊 (插旗)
+        function handleCellRightClick(row, col) {
+            if (isGameOver) return;
+            
+            const cell = board[row][col];
+            if (cell.isRevealed) return;
+
+            playSound('flag');
+
+            if (!cell.isFlagged) {
+                cell.isFlagged = true;
+                cell.front.innerHTML = '<i class="fa-solid fa-flag"></i>';
+                minesLeft--;
+            } else {
+                cell.isFlagged = false;
+                cell.front.innerHTML = '';
+                minesLeft++;
+            }
+            minesCountEl.textContent = minesLeft;
+        }
+
+        // 觸發踩地雷 (失敗)
+        function triggerGameOver(explodedRow, explodedCol) {
+            isGameOver = true;
+            clearInterval(timerInterval);
+            restartBtn.textContent = '😵';
+            playSound('explode');
+
+            // 整個盤面瞬間變紅 + 震動
+            boardEl.classList.add('detonated');
+
+            // 揭露所有地雷位置
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const cell = board[r][c];
+                    if (cell.isMine) {
+                        cell.element.classList.add('revealed');
+                        
+                        if (r === explodedRow && c === explodedCol) {
+                            cell.element.classList.add('mine-exploded');
+                            cell.back.innerHTML = '💥';
+                        } else {
+                            cell.back.innerHTML = '<i class="fa-solid fa-bomb" style="color: #64748b;"></i>';
+                        }
+                    }
+                }
+            }
+
+            // 0.5 秒後停止震動，但保持紅色
+            setTimeout(() => {
+                // 顯示遊戲結束遮罩
+                overlay.className = 'overlay active lose';
+                overlayTitle.textContent = '任務失敗';
+                overlayDesc.textContent = `不小心踩到地雷了！您堅持了 ${timer} 秒。`;
+            }, 800);
+        }
+
+        // 檢查是否獲勝
+        function checkVictory() {
+            let revealedCount = 0;
+            const targetRevealed = (BOARD_SIZE * BOARD_SIZE) - MINE_COUNT;
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c].isRevealed) revealedCount++;
+                }
+            }
+
+            if (revealedCount === targetRevealed) {
+                isGameOver = true;
+                clearInterval(timerInterval);
+                restartBtn.textContent = '😎';
+                playSound('win');
+                startCelebration(); // 星星粒子與煙火啟動
+
+                // 自動將剩下地雷插上旗子
+                for (let r = 0; r < BOARD_SIZE; r++) {
+                    for (let c = 0; c < BOARD_SIZE; c++) {
+                        const cell = board[r][c];
+                        if (cell.isMine && !cell.isFlagged) {
+                            cell.isFlagged = true;
+                            cell.front.innerHTML = '<i class="fa-solid fa-flag"></i>';
+                        }
+                    }
+                }
+                minesCountEl.textContent = '0';
+
+                setTimeout(() => {
+                    overlay.className = 'overlay active win';
+                    overlayTitle.textContent = '完美過關！🏆';
+                    overlayDesc.textContent = `避開所有地雷，通關時間：${timer} 秒。`;
+                }, 800);
+            }
+        }
+
+        function restartGame() {
+            initBoard();
+        }
+
+        // 啟動遊戲
+        initBoard();
+    </script>
+</body>
+</html>

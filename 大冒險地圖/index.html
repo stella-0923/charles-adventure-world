@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨華雲山・仙凡遊 — 大冒險地圖</title>
+    <style>
+        /* ══ RESET ══ */
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+        html, body {
+            width:100%; height:100%;
+            font-family: 'Noto Serif TC', 'Noto Serif SC', 'Songti SC', serif;
+            background: #1a1510;
+            overflow: hidden;
+        }
+
+        /* ══════════════════════════════
+           1. COVER 開場封面
+        ══════════════════════════════ */
+        #cover-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: #0f0c08;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: opacity 0.8s ease;
+        }
+        #cover-screen.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+        #cover-screen img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+        }
+        /* 點擊提示脈衝 */
+        #cover-hint {
+            position: absolute;
+            bottom: 6%;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255,255,240,0.75);
+            font-size: clamp(.85rem, 2vw, 1.1rem);
+            letter-spacing: 3px;
+            animation: pulse-hint 2s ease-in-out infinite;
+            text-shadow: 0 0 12px rgba(255,220,100,.5);
+            pointer-events: none;
+        }
+        @keyframes pulse-hint {
+            0%,100% { opacity: .5; transform: translateX(-50%) scale(1); }
+            50% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+        }
+
+        /* ══════════════════════════════
+           2. MAP 大地圖
+        ══════════════════════════════ */
+        #map-screen {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: #1a1510;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+        #map-screen.visible { opacity: 1; }
+
+        /* 地圖圖片容器 */
+        #map-container {
+            position: relative;
+            max-width: 100vw;
+            max-height: 100vh;
+            /* maintain image aspect ratio 16:9 ≈ 1456x816 */
+        }
+        #map-img {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            /* slight warmth tint */
+            filter: sepia(8%) brightness(1.02);
+        }
+
+        /* ── 右上角資訊區 ── */
+        #hud {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 200;
+            display: none;
+            align-items: center;
+            gap: .75rem;
+        }
+        #cert-display {
+            background: rgba(20,16,10,0.82);
+            border: 1.5px solid rgba(212,175,80,.4);
+            border-radius: 10px;
+            padding: .4rem .9rem;
+            font-size: .88rem;
+            font-weight: 700;
+            color: #e8d5a0;
+            backdrop-filter: blur(6px);
+        }
+        #cert-display span { color: #f5c542; font-size: 1.05rem; }
+        #btn-clear {
+            background: rgba(20,16,10,0.82);
+            border: 1.5px solid rgba(180,60,60,.35);
+            border-radius: 10px;
+            padding: .4rem .9rem;
+            font-size: .82rem;
+            font-weight: 700;
+            color: #e88;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            transition: all .2s;
+            font-family: inherit;
+        }
+        #btn-clear:hover { border-color: #e88; }
+
+        /* ══ 透明熱區 ══ */
+        .hotspot {
+            position: absolute;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background .25s, box-shadow .25s;
+        }
+        .hotspot:hover {
+            background: rgba(255, 240, 150, 0.18);
+            box-shadow: 0 0 24px rgba(255, 220, 80, 0.30);
+        }
+
+        /* 通關印章疊層 */
+        .hotspot .check-stamp {
+            position: absolute;
+            top: -14px;
+            right: -10px;
+            width: 38px;
+            height: 38px;
+            background: #16a34a;
+            border-radius: 50%;
+            border: 2.5px solid #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            box-shadow: 0 3px 10px rgba(0,0,0,.4);
+            z-index: 10;
+            animation: stamp-pop .35s cubic-bezier(.3,1.5,.5,1) both;
+        }
+        @keyframes stamp-pop {
+            from { transform: scale(0); opacity:0; }
+            to   { transform: scale(1); opacity:1; }
+        }
+
+        /* ══════════════════════════════
+           3. MODAL 通關大門
+        ══════════════════════════════ */
+        #modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.82);
+            backdrop-filter: blur(8px);
+            z-index: 500;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .3s;
+            padding: 1rem;
+        }
+        #modal-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #modal {
+            background: #16120d;
+            border: 2px solid rgba(212,175,80,.35);
+            border-radius: 20px;
+            padding: 2rem 1.8rem;
+            width: 100%;
+            max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.4rem;
+            box-shadow: 0 30px 80px rgba(0,0,0,.7);
+            transform: scale(.94);
+            transition: transform .3s;
+        }
+        #modal-backdrop.open #modal { transform: scale(1); }
+
+        .modal-title {
+            text-align: center;
+            font-size: 1.35rem;
+            font-weight: 900;
+            color: #d4af50;
+            border-bottom: 1px solid rgba(212,175,80,.2);
+            padding-bottom: .75rem;
+            letter-spacing: 2px;
+        }
+
+        /* 凹槽 */
+        .slots-row {
+            display: flex;
+            gap: .9rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .slot-wrap { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+        .slot-label {
+            font-size: .78rem;
+            font-weight: 700;
+            color: #8a7a60;
+        }
+        .slot-box {
+            width: 105px;
+            height: 88px;
+            border: 2px dashed rgba(212,175,80,.3);
+            border-radius: 14px;
+            background: rgba(255,255,255,.03);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: .3rem;
+            font-size: 1.7rem;
+            transition: all .2s;
+            position: relative;
+        }
+        .slot-box.drag-over {
+            border-color: #d4af50;
+            background: rgba(212,175,80,.1);
+            transform: scale(1.05);
+        }
+        .slot-box.filled {
+            border-color: #22c55e;
+            border-style: solid;
+            background: rgba(34,197,94,.1);
+        }
+        .slot-box.err { animation: slot-err .35s ease 2; }
+        @keyframes slot-err {
+            0%,100% { border-color: rgba(212,175,80,.3); }
+            50% { border-color: #ef4444; background: rgba(239,68,68,.1); }
+        }
+        .slot-filled-label {
+            font-size: .7rem;
+            font-weight: 700;
+            color: #22c55e;
+            display: none;
+        }
+        .slot-box.filled .slot-filled-label { display: block; }
+
+        /* 背包 */
+        .bag-area {
+            background: rgba(255,255,255,.03);
+            border: 1px solid rgba(255,255,255,.08);
+            border-radius: 14px;
+            padding: .9rem;
+        }
+        .bag-title { font-size: .82rem; font-weight: 700; color: #8a7a60; margin-bottom: .65rem; }
+        .bag-items { display: flex; gap: .7rem; flex-wrap: wrap; min-height: 56px; }
+        .bag-cert {
+            width: 85px;
+            height: 75px;
+            background: rgba(212,175,80,.08);
+            border: 2px solid rgba(212,175,80,.3);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: .25rem;
+            cursor: grab;
+            font-size: 1.5rem;
+            transition: all .2s;
+        }
+        .bag-cert:hover { transform: translateY(-2px); border-color: #d4af50; }
+        .bag-cert:active { cursor: grabbing; }
+        .bag-cert.placed { opacity: 0; pointer-events: none; }
+        .bag-cert-label { font-size: .65rem; font-weight: 700; color: #d4af50; }
+        .no-certs { font-size: .85rem; color: #8a7a60; margin: auto; }
+
+        /* 結算 / 通關 */
+        #gate-view { display: flex; flex-direction: column; gap: 1.4rem; }
+        #gate-view.hide { display: none; }
+        #victory-view { display: none; flex-direction: column; align-items: center; gap: 1.4rem; text-align: center; }
+        #victory-view.show { display: flex; }
+
+        .v-emoji { font-size: 5rem; }
+        .v-title {
+            font-size: 1.8rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #22c55e, #a3e635);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .v-time {
+            font-size: 2rem;
+            font-weight: 900;
+            color: #d4af50;
+            letter-spacing: 2px;
+        }
+
+        .btn-modal-close {
+            background: none;
+            border: 1px solid rgba(255,255,255,.12);
+            color: #8a7a60;
+            padding: .45rem 1rem;
+            border-radius: 9px;
+            font-size: .82rem;
+            font-weight: 700;
+            cursor: pointer;
+            align-self: flex-end;
+            transition: all .2s;
+            font-family: inherit;
+        }
+        .btn-modal-close:hover { border-color: #8a7a60; }
+
+        .btn-restart-all {
+            background: linear-gradient(135deg, #92400e, #b45309);
+            border: none;
+            color: #fef3c7;
+            padding: .75rem 2rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(146,64,14,.35);
+            transition: all .2s;
+            font-family: inherit;
+            letter-spacing: 1px;
+        }
+        .btn-restart-all:hover { transform: translateY(-2px); }
+
+        /* ══ 路徑閃爍動畫（底部提示） ══ */
+        #map-hint {
+            position: fixed;
+            bottom: 1.2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: .82rem;
+            color: rgba(200,180,130,.55);
+            letter-spacing: 2px;
+            pointer-events: none;
+            z-index: 150;
+            animation: pulse-hint 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ════════════ 1. COVER 開場封面 ════════════ -->
+<div id="cover-screen" onclick="dismissCover()">
+    <img src="Gemini_Generated_Image_2.png" alt="墨華雲山・仙凡遊">
+    <div id="cover-hint">▼ 點擊任何地方開始冒險 ▼</div>
+</div>
+
+<!-- ════════════ 2. MAP 大地圖 ════════════ -->
+<div id="map-screen">
+
+    <!-- 右上角 HUD -->
+    <div id="hud">
+        <div id="cert-display">持有 <span id="cert-total">0</span> / 3</div>
+        <button id="btn-clear" onclick="clearProgress()">🔄 清除進度</button>
+    </div>
+
+    <!-- 地圖圖 + 熱區 -->
+    <div id="map-container">
+        <img id="map-img" src="Gemini_Generated_Image_1.png" alt="大冒險地圖" draggable="false">
+
+        <!--
+            熱區座標（百分比，相對於圖片實際渲染尺寸）
+            地圖圖 比例約 16:9，名牌位置如下：
+            ① 風格配對：左上，約 top 29% left 5%，尺寸 ~22% x 9%
+            ② 中央大門：中央下，約 top 50% left 37%，尺寸 ~24% x 9%
+            ③ 成語填字：左下，約 top 70% left 5%，尺寸 ~22% x 9%
+            ④ 打怪RPG ：右下，約 top 70% left 72%，尺寸 ~24% x 9%
+        -->
+        <div id="hs-style" class="hotspot"
+             style="top:28%;left:5%;width:22%;height:10%;"
+             onclick="goToGame('../示範1_詩風配對/index.html')"
+             title="風格配對遊戲">
+        </div>
+
+        <div id="hs-gate" class="hotspot"
+             style="top:49%;left:37%;width:26%;height:11%;"
+             onclick="openGateModal()"
+             title="中央大門">
+        </div>
+
+        <div id="hs-idiom" class="hotspot"
+             style="top:69%;left:5%;width:22%;height:10%;"
+             onclick="goToGame('../示範2_成語填字/index.html')"
+             title="成語填字遊戲">
+        </div>
+
+        <div id="hs-rpg" class="hotspot"
+             style="top:70%;left:72%;width:24%;height:10%;"
+             onclick="goToGame('../示範3_打怪RPG/index.html')"
+             title="打怪RPG遊戲">
+        </div>
+    </div>
+
+    <div id="map-hint">點選地圖上的名牌進入關卡</div>
+</div>
+
+<!-- ════════════ 3. MODAL 通關大門 ════════════ -->
+<div id="modal-backdrop" onclick="backdropClick(event)">
+    <div id="modal">
+
+        <!-- ── 主畫面 ── -->
+        <div id="gate-view">
+            <div class="modal-title">🚪 通關大門 — 憑證嵌入儀式</div>
+
+            <div class="slots-row">
+                <div class="slot-wrap">
+                    <div class="slot-label">風格之印</div>
+                    <div class="slot-box" id="slot-dynasty" data-expects="dynasty"
+                         ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropCert(event)">
+                        🎴<div class="slot-filled-label">已嵌入</div>
+                    </div>
+                </div>
+                <div class="slot-wrap">
+                    <div class="slot-label">成語之印</div>
+                    <div class="slot-box" id="slot-idiom" data-expects="idiom"
+                         ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropCert(event)">
+                        📝<div class="slot-filled-label">已嵌入</div>
+                    </div>
+                </div>
+                <div class="slot-wrap">
+                    <div class="slot-label">勇者之印</div>
+                    <div class="slot-box" id="slot-warrior" data-expects="warrior"
+                         ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropCert(event)">
+                        ⚔️<div class="slot-filled-label">已嵌入</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bag-area">
+                <div class="bag-title">🎒 我的背包（持有憑證，請拖入上方凹槽）</div>
+                <div class="bag-items" id="bag-items"></div>
+            </div>
+
+            <button class="btn-modal-close" onclick="closeGateModal()">✕ 關閉</button>
+        </div>
+
+        <!-- ── 通關成功 ── -->
+        <div id="victory-view">
+            <div class="v-emoji">🏆</div>
+            <div class="v-title">冒險完成！</div>
+            <p style="color:#8a7a60;font-size:.9rem;font-weight:600;letter-spacing:1px;">三枚憑證全部嵌入，大門開啟！</p>
+            <div>
+                <div style="font-size:.82rem;color:#8a7a60;font-weight:600;margin-bottom:.4rem;letter-spacing:1px;">總冒險時長</div>
+                <div class="v-time" id="time-display">-- 分 -- 秒</div>
+            </div>
+            <button class="btn-restart-all" onclick="restartAll()">🔄 再次冒險</button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+// ══ 常數 ══
+const LS = {
+    dynasty: 'cert_dynasty',
+    idiom:   'cert_idiom',
+    warrior: 'cert_warrior',
+    start:   'adventure_start'
+};
+const SS_COVER_SEEN = 'map_cover_seen';
+
+const CERT_INFO = {
+    dynasty: { emoji: '🎴', name: '風格之印' },
+    idiom:   { emoji: '📝', name: '成語之印' },
+    warrior: { emoji: '⚔️', name: '勇者之印' }
+};
+
+// ══ 熱區對應 ══
+const HOTSPOT_MAP = {
+    'hs-style':  { key: 'dynasty', label: '風格配對' },
+    'hs-gate':   { key: null,      label: '中央大門' },
+    'hs-idiom':  { key: 'idiom',   label: '成語填字' },
+    'hs-rpg':    { key: 'warrior', label: '打怪RPG' }
+};
+
+let slotFilled = { dynasty: false, idiom: false, warrior: false };
+let draggingKey = null;
+
+// ══════════════════════════
+// 1. 開場封面
+// ══════════════════════════
+function initCover() {
+    const seen = sessionStorage.getItem(SS_COVER_SEEN);
+    if (seen) {
+        // 直接跳地圖（從遊戲回來）
+        document.getElementById('cover-screen').style.display = 'none';
+        showMapScreen(false);
+    }
+    // 否則顯示封面，等待點擊
+}
+
+function dismissCover() {
+    sessionStorage.setItem(SS_COVER_SEEN, '1');
+    const cover = document.getElementById('cover-screen');
+    cover.classList.add('fade-out');
+    setTimeout(() => {
+        cover.style.display = 'none';
+        showMapScreen(true);
+    }, 820);
+}
+
+function showMapScreen(animate) {
+    const map = document.getElementById('map-screen');
+    const hud = document.getElementById('hud');
+    map.style.display = 'flex';
+    hud.style.display = 'flex';
+    if (animate) {
+        map.style.opacity = '0';
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                map.classList.add('visible');
+            });
+        });
+    } else {
+        map.style.opacity = '1';
+        map.classList.add('visible');
+    }
+    initMap();
+}
+
+// ══════════════════════════
+// 2. 大地圖邏輯
+// ══════════════════════════
+function getEarned() {
+    return {
+        dynasty: !!localStorage.getItem(LS.dynasty),
+        idiom:   !!localStorage.getItem(LS.idiom),
+        warrior: !!localStorage.getItem(LS.warrior)
+    };
+}
+
+function initMap() {
+    // 確保冒險開始時間
+    if (!localStorage.getItem(LS.start)) {
+        localStorage.setItem(LS.start, Date.now().toString());
+    }
+
+    const earned = getEarned();
+    let total = 0;
+
+    // HUD 憑證數
+    Object.values(earned).forEach(v => { if (v) total++; });
+    document.getElementById('cert-total').textContent = total;
+
+    // 在已完成的熱區疊上 ✓ 印章
+    const mapping = [
+        { hsId: 'hs-style', key: 'dynasty' },
+        { hsId: 'hs-idiom', key: 'idiom' },
+        { hsId: 'hs-rpg',   key: 'warrior' }
+    ];
+    mapping.forEach(({ hsId, key }) => {
+        const hs = document.getElementById(hsId);
+        if (!hs) return;
+        // 先清除舊章
+        const old = hs.querySelector('.check-stamp');
+        if (old) old.remove();
+        if (earned[key]) {
+            const stamp = document.createElement('div');
+            stamp.className = 'check-stamp';
+            stamp.textContent = '✓';
+            hs.appendChild(stamp);
+        }
+    });
+}
+
+function goToGame(url) {
+    window.location.href = url;
+}
+
+// ══════════════════════════
+// 3. 通關大門 Modal
+// ══════════════════════════
+function openGateModal() {
+    const earned = getEarned();
+    slotFilled = { dynasty: false, idiom: false, warrior: false };
+
+    // 預填已取得的憑證
+    ['dynasty','idiom','warrior'].forEach(key => {
+        const slot = document.getElementById(`slot-${key}`);
+        slot.classList.remove('filled','err');
+        if (earned[key]) {
+            slotFilled[key] = true;
+            slot.classList.add('filled');
+        }
+    });
+
+    renderBag();
+
+    document.getElementById('gate-view').classList.remove('hide');
+    document.getElementById('victory-view').classList.remove('show');
+    document.getElementById('modal-backdrop').classList.add('open');
+}
+
+function closeGateModal() {
+    document.getElementById('modal-backdrop').classList.remove('open');
+}
+
+function backdropClick(e) {
+    if (e.target === document.getElementById('modal-backdrop')) closeGateModal();
+}
+
+function renderBag() {
+    const earned = getEarned();
+    const bagEl = document.getElementById('bag-items');
+    bagEl.innerHTML = '';
+
+    let hasAny = false;
+    Object.keys(CERT_INFO).forEach(key => {
+        if (!earned[key]) return;
+        hasAny = true;
+        const info = CERT_INFO[key];
+        const card = document.createElement('div');
+        card.className = 'bag-cert';
+        card.id = `bag-cert-${key}`;
+        card.draggable = true;
+        card.dataset.certKey = key;
+        card.innerHTML = `${info.emoji}<span class="bag-cert-label">${info.name}</span>`;
+
+        // 若已嵌入，隱藏
+        if (slotFilled[key]) card.classList.add('placed');
+
+        // Desktop drag
+        card.addEventListener('dragstart', e => {
+            draggingKey = key;
+            e.dataTransfer.setData('text/plain', key);
+            setTimeout(() => card.style.opacity = '0.4', 0);
+        });
+        card.addEventListener('dragend', () => {
+            card.style.opacity = '1';
+            draggingKey = null;
+        });
+
+        // Touch drag
+        setupTouchDrag(card, key);
+
+        bagEl.appendChild(card);
+    });
+
+    if (!hasAny) {
+        bagEl.innerHTML = '<span class="no-certs">背包空空如也，先去完成關卡吧！</span>';
+    }
+}
+
+// Desktop drop handlers
+function dragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function dragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+function dropCert(e) {
+    e.preventDefault();
+    const slot = e.currentTarget;
+    slot.classList.remove('drag-over');
+    const incoming = e.dataTransfer.getData('text/plain') || draggingKey;
+    if (incoming) matchCert(incoming, slot);
+}
+
+function matchCert(certKey, slotEl) {
+    if (slotEl.classList.contains('filled')) return;
+    if (certKey === slotEl.dataset.expects) {
+        slotEl.classList.add('filled');
+        slotFilled[certKey] = true;
+        const bagCard = document.getElementById(`bag-cert-${certKey}`);
+        if (bagCard) bagCard.classList.add('placed');
+        checkAllFilled();
+    } else {
+        slotEl.classList.add('err');
+        setTimeout(() => slotEl.classList.remove('err'), 720);
+    }
+}
+
+function checkAllFilled() {
+    if (slotFilled.dynasty && slotFilled.idiom && slotFilled.warrior) {
+        setTimeout(showVictory, 550);
+    }
+}
+
+function showVictory() {
+    const start = parseInt(localStorage.getItem(LS.start) || Date.now());
+    const sec = Math.floor((Date.now() - start) / 1000);
+    const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+    const ss = String(sec % 60).padStart(2, '0');
+    document.getElementById('time-display').textContent = `${mm} 分 ${ss} 秒`;
+    document.getElementById('gate-view').classList.add('hide');
+    document.getElementById('victory-view').classList.add('show');
+}
+
+// ── 觸控拖曳 ──
+let touchKey = null, touchClone = null;
+
+function setupTouchDrag(card, key) {
+    card.addEventListener('touchstart', function(e) {
+        touchKey = key;
+        const r = card.getBoundingClientRect();
+        touchClone = card.cloneNode(true);
+        Object.assign(touchClone.style, {
+            position:'fixed', left: r.left+'px', top: r.top+'px',
+            width: r.width+'px', height: r.height+'px',
+            zIndex:'9999', pointerEvents:'none', opacity:'.85', transition:'none'
+        });
+        document.body.appendChild(touchClone);
+        card.style.opacity = '0.3';
+    }, { passive: true });
+
+    card.addEventListener('touchmove', function(e) {
+        if (!touchClone) return;
+        e.preventDefault();
+        const t = e.touches[0];
+        touchClone.style.left = (t.clientX - touchClone.offsetWidth / 2) + 'px';
+        touchClone.style.top  = (t.clientY - touchClone.offsetHeight / 2) + 'px';
+    }, { passive: false });
+
+    card.addEventListener('touchend', function(e) {
+        if (!touchClone) return;
+        touchClone.style.display = 'none';
+        const t = e.changedTouches[0];
+        const el = document.elementFromPoint(t.clientX, t.clientY);
+        if (touchClone.parentNode) touchClone.parentNode.removeChild(touchClone);
+        touchClone = null;
+        card.style.opacity = '1';
+        const slotEl = el?.closest('.slot-box');
+        if (slotEl && touchKey) matchCert(touchKey, slotEl);
+        touchKey = null;
+    });
+}
+
+// ══════════════════════════
+// 4. 清除 / 再次冒險
+// ══════════════════════════
+function clearProgress() {
+    if (!confirm('確定要清除所有憑證與冒險進度嗎？')) return;
+    Object.values(LS).forEach(k => localStorage.removeItem(k));
+    // 不清 sessionStorage，所以不會再出現封面
+    location.reload();
+}
+
+function restartAll() {
+    Object.values(LS).forEach(k => localStorage.removeItem(k));
+    sessionStorage.removeItem(SS_COVER_SEEN); // 清掉 → 下次重開會再顯示封面
+    closeGateModal();
+    location.reload();
+}
+
+// ══ 啟動 ══
+initCover();
+</script>
+</body>
+</html>

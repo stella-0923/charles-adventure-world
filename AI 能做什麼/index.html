@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 能做什麼？- Claude + Antigravity 老師專屬 AI 助手自我介紹</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* CSS 變數定義：深色背景與溫暖重點色 */
+        :root {
+            --bg-dark: #0b0f19;
+            --bg-card: rgba(30, 41, 59, 0.45);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            
+            /* 溫暖重點色漸層 */
+            --accent-warm-1: #ff7e5f;
+            --accent-warm-2: #feb47b;
+            --accent-glow: rgba(254, 180, 123, 0.15);
+            
+            --success-color: #34d399;
+            --danger-color: #f87171;
+            
+            --font-main: 'Outfit', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        /* 基礎重設 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            line-height: 1.6;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(255, 126, 95, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(254, 180, 123, 0.05) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 4rem 2rem;
+        }
+
+        /* 導覽與頁首 */
+        header {
+            text-align: center;
+            margin-bottom: 5rem;
+            position: relative;
+        }
+
+        .header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, var(--accent-warm-1), var(--accent-warm-2));
+            color: #1e1b4b;
+            padding: 0.5rem 1.25rem;
+            border-radius: 9999px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 20px rgba(255, 126, 95, 0.3);
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, #ffffff, #ffe4d6, var(--accent-warm-2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /* 區塊樣式 */
+        section {
+            margin-bottom: 6rem;
+        }
+
+        .section-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 2.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            position: relative;
+            padding-bottom: 0.75rem;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 60px;
+            height: 4px;
+            background: linear-gradient(to right, var(--accent-warm-1), var(--accent-warm-2));
+            border-radius: 2px;
+        }
+
+        /* 介紹區塊 - 雙欄 */
+        .intro-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 3rem;
+            align-items: center;
+        }
+
+        @media (max-width: 968px) {
+            .intro-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+        }
+
+        .glass-panel {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-panel:hover {
+            border-color: rgba(254, 180, 123, 0.2);
+            box-shadow: 0 15px 40px rgba(255, 126, 95, 0.1);
+        }
+
+        .intro-text h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: #ffe4d6;
+        }
+
+        .intro-text p {
+            margin-bottom: 1.5rem;
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+        }
+
+        .intro-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 2rem;
+        }
+
+        .tag {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            padding: 0.4rem 1rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            color: #ffe4d6;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        /* 互動式 3D 頭像/標誌 */
+        .avatar-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .avatar-glow {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-warm-1), var(--accent-warm-2));
+            filter: blur(40px);
+            position: absolute;
+            opacity: 0.3;
+            animation: pulse 4s infinite alternate;
+        }
+
+        .avatar-cube {
+            width: 220px;
+            height: 220px;
+            border-radius: 32px;
+            background: rgba(30, 41, 59, 0.8);
+            border: 2px solid rgba(254, 180, 123, 0.3);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            transform-style: preserve-3d;
+            transition: transform 0.5s ease;
+        }
+
+        .avatar-cube:hover {
+            transform: rotateY(15deg) rotateX(10deg);
+        }
+
+        .avatar-cube i {
+            font-size: 4.5rem;
+            background: linear-gradient(135deg, var(--accent-warm-1), var(--accent-warm-2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+            filter: drop-shadow(0 4px 10px rgba(255, 126, 95, 0.3));
+        }
+
+        .avatar-cube span {
+            font-weight: 800;
+            font-size: 1.3rem;
+            letter-spacing: 2px;
+            color: #ffffff;
+        }
+
+        /* 功能卡片區塊 */
+        .capabilities-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .capabilities-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, rgba(255, 126, 95, 0.15), rgba(254, 180, 123, 0.15));
+            border: 1px solid rgba(254, 180, 123, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--accent-warm-2);
+            margin-bottom: 1.5rem;
+        }
+
+        .capability-card h3 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: #ffffff;
+        }
+
+        .capability-card p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* 老師情境摺疊面板 */
+        .scenario-box {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+        }
+
+        .scenario-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .scenario-header span {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--accent-warm-2);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .scenario-header i {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            transition: transform 0.3s ease;
+        }
+
+        .scenario-content {
+            margin-top: 0.75rem;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 0.75rem;
+            display: none;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .scenario-box.active .scenario-content {
+            display: block;
+        }
+
+        .scenario-box.active .scenario-header i {
+            transform: rotate(180deg);
+            color: var(--accent-warm-1);
+        }
+
+        /* 推薦插件區塊 */
+        .plugin-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 968px) {
+            .plugin-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 640px) {
+            .plugin-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .plugin-card {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .plugin-badge {
+            background: rgba(255, 126, 95, 0.1);
+            color: var(--accent-warm-1);
+            border: 1px solid rgba(255, 126, 95, 0.2);
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            align-self: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .plugin-card h3 {
+            font-size: 1.15rem;
+            margin-bottom: 0.75rem;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .plugin-card p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            flex-grow: 1;
+        }
+
+        /* 對話指南區塊 */
+        .guidelines-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .guidelines-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .guide-box {
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .guide-box.do-box {
+            background: rgba(52, 211, 153, 0.02);
+            border-color: rgba(52, 211, 153, 0.15);
+        }
+
+        .guide-box.dont-box {
+            background: rgba(248, 113, 113, 0.02);
+            border-color: rgba(248, 113, 113, 0.15);
+        }
+
+        .guide-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .do-box .guide-title {
+            color: var(--success-color);
+        }
+
+        .dont-box .guide-title {
+            color: var(--danger-color);
+        }
+
+        .guide-list {
+            list-style: none;
+        }
+
+        .guide-list li {
+            position: relative;
+            padding-left: 2rem;
+            margin-bottom: 1.25rem;
+            font-size: 0.95rem;
+        }
+
+        .guide-list li:last-child {
+            margin-bottom: 0;
+        }
+
+        .guide-list li i {
+            position: absolute;
+            left: 0;
+            top: 0.25rem;
+            font-size: 1.1rem;
+        }
+
+        .do-box .guide-list li i {
+            color: var(--success-color);
+        }
+
+        .dont-box .guide-list li i {
+            color: var(--danger-color);
+        }
+
+        .guide-list strong {
+            color: #ffffff;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .guide-list span {
+            color: var(--text-secondary);
+        }
+
+        /* 頁尾 */
+        footer {
+            text-align: center;
+            border-top: 1px solid var(--border-color);
+            padding-top: 3rem;
+            margin-top: 4rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        footer p {
+            margin-bottom: 0.5rem;
+        }
+
+        footer a {
+            color: var(--accent-warm-2);
+            text-decoration: none;
+        }
+
+        /* 動畫 */
+        @keyframes pulse {
+            0% {
+                transform: scale(0.95);
+                opacity: 0.25;
+            }
+            100% {
+                transform: scale(1.05);
+                opacity: 0.35;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-5px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- 頁首與標題 -->
+        <header>
+            <div class="header-badge">
+                <i class="fa-solid fa-graduation-cap"></i> 老師最佳課堂 AI 夥伴
+            </div>
+            <h1>AI 能做什麼？</h1>
+            <p class="subtitle">Claude + Antigravity 雙劍合璧，為教學與創意插上科技的翅膀！</p>
+        </header>
+
+        <!-- 第一部分：我是誰與 Antigravity 結合後的能力 -->
+        <section id="who-am-i">
+            <div class="intro-grid">
+                <div class="glass-panel intro-text">
+                    <h2 class="section-title">
+                        <i class="fa-solid fa-robot"></i> 我是誰？
+                    </h2>
+                    <h3>我們是：Claude 的智慧 + Antigravity 的行動力</h3>
+                    <p>
+                        我是您的 AI 程式與教學助理。在後台，我由 <strong>Claude</strong> 提供強大的邏輯推理、語言理解與程式碼生成能力；而在您眼前的開發環境中，我結合了 <strong>Antigravity</strong> 這款強大的 Agentic IDE 助手。
+                    </p>
+                    <p>
+                        結合 Antigravity 後，我不僅是「能說會道」的對話框，更擁有了<strong>本地端的「手與腳」</strong>。我能直接為您建立資料夾、撰寫程式檔案、運行本機指令、建立網頁遊戲，甚至還能打開瀏覽器對程式進行視覺化除錯，並直接截圖或錄影回報給您！
+                    </p>
+                    <div class="intro-tags">
+                        <span class="tag"><i class="fa-solid fa-code"></i> 自動程式編寫</span>
+                        <span class="tag"><i class="fa-solid fa-folder-open"></i> 本地檔案操作</span>
+                        <span class="tag"><i class="fa-solid fa-circle-play"></i> 程式運行與測試</span>
+                        <span class="tag"><i class="fa-solid fa-compass"></i> 瀏覽器自動控制</span>
+                    </div>
+                </div>
+                
+                <div class="avatar-container">
+                    <div class="avatar-glow"></div>
+                    <div class="avatar-cube">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>ANTIGRAVITY</span>
+                        <small style="color: var(--accent-warm-2); font-weight: 600; margin-top: 5px;">Powered by Claude</small>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 第二部分：你能做的所有事（結合教學工作例子） -->
+        <section id="capabilities">
+            <h2 class="section-title">
+                <i class="fa-solid fa-screwdriver-wrench"></i> 教學現場的實際應用
+            </h2>
+            
+            <div class="capabilities-grid">
+                <!-- 卡片 1 -->
+                <div class="glass-panel capability-card">
+                    <div class="card-icon">
+                        <i class="fa-solid fa-file-invoice"></i>
+                    </div>
+                    <h3>1. 出考卷與學習評量</h3>
+                    <p>
+                        設計題目費時費力？我可以根據您的課程範圍與學習目標，在數秒內生成客製化的考卷、學習單，並附上詳盡的解析與評分標準。
+                    </p>
+                    
+                    <div class="scenario-box">
+                        <div class="scenario-header" onclick="toggleScenario(this)">
+                            <span><i class="fa-solid fa-chalkboard-user"></i> 教學現場範例</span>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </div>
+                        <div class="scenario-content">
+                            您可以說：<strong>「請幫我出一份國小五年級數學『分數的加減』的單元小測驗，包含 5 題選擇題、3 題應用題，並附上詳盡的解題步驟和標準答案。」</strong>我會瞬間寫好整份考卷並格式化，您只需複製貼上即可列印！
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 卡片 2 -->
+                <div class="glass-panel capability-card">
+                    <div class="card-icon">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <h3>2. 班級經營與輔導</h3>
+                    <p>
+                        班級常規建立、座位安排、學生衝突或個別輔導紀錄？我可以協助您擬定班級公約、設計座位表生成器，或針對學生的個別狀況提供輔導策略與文字紀錄模板。
+                    </p>
+                    
+                    <div class="scenario-box">
+                        <div class="scenario-header" onclick="toggleScenario(this)">
+                            <span><i class="fa-solid fa-chalkboard-user"></i> 教學現場範例</span>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </div>
+                        <div class="scenario-content">
+                            您可以說：<strong>「我想做一個網頁版的『隨機抽籤與座位表產生器』，要有精美的暖色系介面，能讓我輸入學生姓名，並自動排出 5x6 的座位表。」</strong>我會直接在您的資料夾裡寫好網頁程式，讓您在課堂投影使用！
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 卡片 3 -->
+                <div class="glass-panel capability-card">
+                    <div class="card-icon">
+                        <i class="fa-solid fa-comments"></i>
+                    </div>
+                    <h3>3. 家長聯絡與親師溝通</h3>
+                    <p>
+                        每週寫聯絡簿總覺得詞窮？需要針對特定學生的表現和家長溝通，卻擔心語氣不夠妥當？我可以幫您撰寫每週班報，或擬定溫柔有力量的親師聯絡文字。
+                    </p>
+                    
+                    <div class="scenario-box">
+                        <div class="scenario-header" onclick="toggleScenario(this)">
+                            <span><i class="fa-solid fa-chalkboard-user"></i> 教學現場範例</span>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </div>
+                        <div class="scenario-content">
+                            您可以說：<strong>「班上有位學生最近上課經常發呆、作業遲交。請幫我寫一封給家長的 LINE 訊息，語氣要委婉、正面，表達關心並邀請家長一同協助學生調整作息。」</strong>我能為您量身打造得體暖心的訊息。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 卡片 4 -->
+                <div class="glass-panel capability-card">
+                    <div class="card-icon">
+                        <i class="fa-solid fa-gamepad"></i>
+                    </div>
+                    <h3>4. 教材與課堂互動遊戲製作</h3>
+                    <p>
+                        想讓課堂更生動？我可以幫您製作互動式的 HTML5 網頁小遊戲（如：英文單字卡、連連看、問答大挑戰），讓學生用平板或投影幕直接互動。
+                    </p>
+                    
+                    <div class="scenario-box">
+                        <div class="scenario-header" onclick="toggleScenario(this)">
+                            <span><i class="fa-solid fa-chalkboard-user"></i> 教學現場範例</span>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </div>
+                        <div class="scenario-content">
+                            您可以說：<strong>「請做一個網頁遊戲叫『成語接龍大挑戰』。畫面正中央顯示成語，下方有四個選項讓學生選出正確的下一個字，答對得分，限時 10 秒。」</strong>我會直接寫完所有 HTML/CSS/JS 程式碼，並在本地運行給您看！
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 第三部分：推薦安裝的插件 -->
+        <section id="plugins">
+            <h2 class="section-title">
+                <i class="fa-solid fa-puzzle-piece"></i> 推薦老師必裝的 Antigravity 插件 / 擴充功能
+            </h2>
+            
+            <div class="plugin-grid">
+                <!-- 插件 1 -->
+                <div class="glass-panel plugin-card">
+                    <span class="plugin-badge">即時預覽</span>
+                    <h3><i class="fa-solid fa-bolt" style="color: #f59e0b;"></i> Live Server</h3>
+                    <p>
+                        當我幫您寫好 HTML 網頁小遊戲或教材後，這個插件可以一鍵啟動本地伺服器。只要您修改代碼，網頁就會<strong>自動重新整理</strong>，非常適合在課堂上即時修正或呈現給學生看。
+                    </p>
+                </div>
+                
+                <!-- 插件 2 -->
+                <div class="glass-panel plugin-card">
+                    <span class="plugin-badge">排版神器</span>
+                    <h3><i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i> Markdown PDF</h3>
+                    <p>
+                        老師最常撰寫教案、考卷或班級公告。使用 Markdown 格式書寫（我可以直接幫您寫好），配合此插件就能一鍵將文字轉成<strong>排版無比精美的 PDF 或 HTML 檔案</strong>，直接列印或發送給家長。
+                    </p>
+                </div>
+                
+                <!-- 插件 3 -->
+                <div class="glass-panel plugin-card">
+                    <span class="plugin-badge">錯字檢查</span>
+                    <h3><i class="fa-solid fa-spell-check" style="color: #10b981;"></i> Code Spell Checker</h3>
+                    <p>
+                        在出英文考卷或寫教材時，最怕不小心拼錯單字。此插件會在程式碼與文字中自動標記出<strong>疑似拼錯的英文單字</strong>，幫您守護出題的專業度與精準度！
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 第四部分：如何與我說話（DO's & DON'Ts） -->
+        <section id="how-to-talk">
+            <h2 class="section-title">
+                <i class="fa-solid fa-comments"></i> 溝通指南：如何與我對話以獲得最佳回答？
+            </h2>
+            
+            <div class="guidelines-container">
+                <!-- DO -->
+                <div class="guide-box do-box">
+                    <div class="guide-title">
+                        <i class="fa-solid fa-circle-check"></i> 這樣說，效果最好 (DO)
+                    </div>
+                    <ul class="guide-list">
+                        <li>
+                            <i class="fa-solid fa-check"></i>
+                            <strong>提供具體的情境與對象</strong>
+                            <span>例如說明是「國小三年級」還是「高中生」，AI 能據此調整用詞難易度。</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check"></i>
+                            <strong>明確指出期望的格式與數量</strong>
+                            <span>例如：「請給我 3 個點子」、「用表格呈現」、「生成 Markdown 格式」。</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check"></i>
+                            <strong>給予範本或語氣設定</strong>
+                            <span>可以提供您以前寫過的範例，並說：「請模仿這個語氣寫一封通知信」。</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-check"></i>
+                            <strong>採取漸進式開發 (Step-by-Step)</strong>
+                            <span>特別是做遊戲時，先讓我寫出基礎版，測試沒問題後，再叫我「加上計時器」或「加入音效」。</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <!-- DON'T -->
+                <div class="guide-box dont-box">
+                    <div class="guide-title">
+                        <i class="fa-solid fa-circle-xmark"></i> 盡量避免這樣說 (DON'T)
+                    </div>
+                    <ul class="guide-list">
+                        <li>
+                            <i class="fa-solid fa-xmark"></i>
+                            <strong>指令模糊、缺乏脈絡</strong>
+                            <span>避免只說「寫個考卷」或「寫封信」，這會讓 AI 只能憑空盲猜您的需求。</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-xmark"></i>
+                            <strong>一次要求完成太多複雜任務</strong>
+                            <span>例如「幫我做一個包含資料庫、排行榜、音效和十個關卡的完整遊戲」。分段提問效果更好！</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-xmark"></i>
+                            <strong>完全不檢查就直接使用</strong>
+                            <span>AI 偶爾會出現些微邏輯偏誤或計算錯誤，給學生的考卷或給家長的信件，務必親自快速過目確認。</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-xmark"></i>
+                            <strong>忘記告訴 AI 您的程式報錯訊息</strong>
+                            <span>如果遊戲跑不出來，不要只說「遊戲壞了」，請直接複製報錯代碼或截圖給我，我能在一秒內找出問題！</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 頁尾 -->
+        <footer>
+            <p>本網頁由 Claude + Antigravity 協力製作與排版 🌟</p>
+            <p>讓我們一起用科技讓教學變得更輕鬆、更有趣！</p>
+        </footer>
+    </div>
+
+    <script>
+        // 情境摺疊面板的開關邏輯
+        function toggleScenario(header) {
+            const scenarioBox = header.parentElement;
+            scenarioBox.classList.toggle('active');
+            
+            // 關閉其他展開的面板 (可選)
+            const allBoxes = document.querySelectorAll('.scenario-box');
+            allBoxes.forEach(box => {
+                if (box !== scenarioBox) {
+                    box.classList.remove('active');
+                }
+            });
+        }
+    </script>
+</body>
+</html>
