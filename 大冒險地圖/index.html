@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>墨華雲山・仙凡遊 — 大冒險地圖</title>
+    <title>古圖尋幽・封印之門 — 大冒險地圖</title>
     <style>
         /* ══ RESET ══ */
         *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
@@ -38,23 +38,53 @@
             object-fit: cover;
             object-position: center;
             display: block;
+            filter: brightness(0.55) sepia(10%); /* 暗化背景，突顯中央金字 */
         }
-        /* 點擊提示脈衝 */
-        #cover-hint {
+        /* 封面標題與副標容器 */
+        #cover-title-container {
             position: absolute;
-            bottom: 6%;
+            top: 50%;
             left: 50%;
-            transform: translateX(-50%);
-            color: rgba(255,255,240,0.75);
-            font-size: clamp(.85rem, 2vw, 1.1rem);
-            letter-spacing: 3px;
-            animation: pulse-hint 2s ease-in-out infinite;
-            text-shadow: 0 0 12px rgba(255,220,100,.5);
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
             pointer-events: none;
+            width: 90%;
+            max-width: 900px;
+        }
+        #cover-game-title {
+            font-size: clamp(2rem, 6vw, 4.2rem);
+            font-weight: 900;
+            color: #ebd6b0;
+            letter-spacing: 8px;
+            margin-bottom: 2rem;
+            text-shadow: 0 0 15px rgba(0,0,0,0.95), 0 0 35px rgba(92,67,39,0.85), 0 0 50px rgba(212,175,80,0.5);
+            font-family: 'Noto Serif TC', 'Noto Serif SC', 'Songti SC', serif;
+            animation: title-glow 3.5s ease-in-out infinite alternate;
+        }
+        /* 點擊提示 / 副標 (水平垂直都置中，位於標題下方) */
+        #cover-hint {
+            color: #bfa473;
+            font-size: clamp(1rem, 2.5vw, 1.4rem);
+            font-weight: 700;
+            letter-spacing: 4px;
+            animation: pulse-hint 2s ease-in-out infinite;
+            text-shadow: 0 0 8px rgba(0,0,0,0.9), 0 0 15px rgba(212,175,80,0.6);
+            border: 1px solid rgba(212, 175, 80, 0.35);
+            padding: 0.6rem 2.2rem;
+            border-radius: 4px;
+            background: rgba(20, 16, 10, 0.75);
+            backdrop-filter: blur(4px);
+        }
+        @keyframes title-glow {
+            from { text-shadow: 0 0 15px rgba(0,0,0,0.95), 0 0 35px rgba(92,67,39,0.85), 0 0 50px rgba(212,175,80,0.5); transform: translateY(0) scale(1); }
+            to { text-shadow: 0 0 25px rgba(0,0,0,0.95), 0 0 45px rgba(212,175,80,0.7), 0 0 65px rgba(212,175,80,0.5); transform: translateY(-4px) scale(1.02); }
         }
         @keyframes pulse-hint {
-            0%,100% { opacity: .5; transform: translateX(-50%) scale(1); }
-            50% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+            0%,100% { opacity: .6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
         }
 
         /* ══════════════════════════════
@@ -126,35 +156,88 @@
         }
         #btn-clear:hover { border-color: #e88; }
 
-        /* ══ 透明熱區 ══ */
+        /* ══ 羊皮紙名牌按鈕 ══ */
         .hotspot {
             position: absolute;
-            border-radius: 8px;
             cursor: pointer;
-            transition: background .25s, box-shadow .25s;
+            background: linear-gradient(135deg, #ebdcb9 0%, #d8c397 100%);
+            border: 2px solid #5c4327;
+            border-radius: 6px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.35), inset 0 0 10px rgba(92,67,39,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Noto Serif TC', 'Noto Serif SC', 'Songti SC', serif;
+            font-weight: 900;
+            color: #3b2818;
+            font-size: clamp(0.85rem, 1.5vw, 1.15rem);
+            letter-spacing: 2px;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            user-select: none;
+            text-shadow: 0.5px 0.5px 1px rgba(92,67,39,0.3);
+        }
+        .hotspot::before {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border: 1px dashed rgba(92,67,39,0.4);
+            border-radius: 4px;
+            pointer-events: none;
         }
         .hotspot:hover {
-            background: rgba(255, 240, 150, 0.18);
-            box-shadow: 0 0 24px rgba(255, 220, 80, 0.30);
+            transform: scale(1.08) translateY(-2px);
+            background: linear-gradient(135deg, #fbf2e2 0%, #ecdcb8 100%);
+            border-color: #a07848;
+            color: #613e1f;
+            box-shadow: 0 8px 20px rgba(92,67,39,0.45), 0 0 15px rgba(212,175,80,0.3);
+        }
+        .hotspot:active {
+            transform: scale(1.02) translateY(0);
         }
 
-        /* 通關印章疊層 */
+        /* 中央大門名牌特殊樣式 */
+        #hs-gate {
+            background: linear-gradient(135deg, #3d2f23 0%, #291e14 100%);
+            border: 2px solid #bfa473;
+            color: #ebd6b0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5), inset 0 0 12px rgba(191,164,115,0.2);
+            font-size: clamp(0.95rem, 1.8vw, 1.3rem);
+        }
+        #hs-gate::before {
+            border-color: rgba(191,164,115,0.4);
+        }
+        #hs-gate:hover {
+            background: linear-gradient(135deg, #4f3d2f 0%, #3d2c1f 100%);
+            border-color: #e5c38c;
+            color: #f7e6cc;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.6), 0 0 20px rgba(229,195,140,0.4);
+        }
+
+        /* 通關印章疊層 (改為紅泥印章/蠟印風格) */
         .hotspot .check-stamp {
             position: absolute;
-            top: -14px;
-            right: -10px;
-            width: 38px;
-            height: 38px;
-            background: #16a34a;
+            top: -16px;
+            right: -12px;
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle, #d93838 60%, #991b1b 100%);
             border-radius: 50%;
-            border: 2.5px solid #fff;
+            border: 2px solid #b91c1c;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 1.1rem;
-            box-shadow: 0 3px 10px rgba(0,0,0,.4);
+            font-weight: 900;
+            color: #fca5a5;
+            box-shadow: 0 3px 12px rgba(0,0,0,.5), inset 0 0 6px rgba(0,0,0,0.4);
             z-index: 10;
-            animation: stamp-pop .35s cubic-bezier(.3,1.5,.5,1) both;
+            animation: stamp-pop .4s cubic-bezier(.3,1.5,.5,1) both;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            /* 模擬手工印章不規則圓形 */
+            border-top-left-radius: 46%;
+            border-top-right-radius: 53%;
+            border-bottom-left-radius: 49%;
+            border-bottom-right-radius: 52%;
         }
         @keyframes stamp-pop {
             from { transform: scale(0); opacity:0; }
@@ -343,7 +426,6 @@
         }
         .btn-restart-all:hover { transform: translateY(-2px); }
 
-        /* ══ 路徑閃爍動畫（底部提示） ══ */
         #map-hint {
             position: fixed;
             bottom: 1.2rem;
@@ -356,14 +438,210 @@
             z-index: 150;
             animation: pulse-hint 3s ease-in-out infinite;
         }
+
+        /* ══════════════════════════════
+           4. ENDING OVERLAY 結局劇情過場
+         ══════════════════════════════ */
+        #ending-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background: rgba(15, 12, 8, 0.96);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.8s ease-in-out;
+            cursor: pointer;
+            padding: 2rem;
+        }
+        #ending-cutscene-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 900px;
+            gap: 1.5rem;
+            animation: fade-in-up 0.8s ease-out;
+        }
+        #ending-header {
+            font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+            color: #d4af50;
+            letter-spacing: 6px;
+            font-weight: 900;
+            text-shadow: 0 0 10px rgba(212,175,80,0.3);
+            font-family: 'Noto Serif TC', 'Noto Serif SC', 'Songti SC', serif;
+        }
+        #ending-card-frame {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border: 2px solid #5c4327;
+            border-radius: 8px;
+            box-sizing: border-box;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            background: #1a1510;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #ending-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: opacity 0.6s ease-in-out;
+        }
+        #ending-img.fade-out {
+            opacity: 0;
+        }
+        #ending-img-fallback {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #251b12 0%, #17110b 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2.5rem;
+            text-align: center;
+            color: #ebd6b0;
+            font-size: clamp(1.1rem, 2.5vw, 1.45rem);
+            letter-spacing: 2px;
+            line-height: 1.8;
+            font-family: 'Noto Serif TC', 'Noto Serif SC', 'Songti SC', serif;
+            box-sizing: border-box;
+        }
+        /* 古風內側細邊框 */
+        #ending-img-fallback::before {
+            content: '';
+            position: absolute;
+            inset: 12px;
+            border: 1px solid rgba(212,175,80,0.2);
+            pointer-events: none;
+        }
+        #ending-caption {
+            min-height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 1rem;
+            text-align: center;
+            font-size: clamp(1.1rem, 2.2vw, 1.45rem);
+            color: #ebd6b0;
+            font-weight: 700;
+            line-height: 1.8;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.9);
+            transition: opacity 0.6s ease-in-out;
+            font-family: 'Noto Serif TC', 'Noto Serif SC', 'Songti SC', serif;
+            max-width: 750px;
+        }
+        #ending-caption.fade-out {
+            opacity: 0;
+        }
+        #ending-click-tip {
+            font-size: 0.85rem;
+            color: rgba(200,180,150,0.4);
+            letter-spacing: 2px;
+            animation: pulse-hint 2s ease-in-out infinite;
+        }
+        /* 結局結算畫面 */
+        #ending-victory-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            text-align: center;
+            animation: fade-in-up 1.2s ease-out;
+            width: 100%;
+            max-width: 600px;
+            padding: 2rem;
+            box-sizing: border-box;
+        }
+        .ending-v-emoji {
+            font-size: 5rem;
+            filter: drop-shadow(0 0 15px rgba(212,175,80,0.4));
+            animation: stamp-pop 0.55s cubic-bezier(.3,1.5,.5,1) both;
+            margin-bottom: 0.5rem;
+        }
+        .ending-v-title {
+            font-size: clamp(1.8rem, 5vw, 2.8rem);
+            font-weight: 900;
+            color: #d4af50;
+            letter-spacing: 6px;
+            text-shadow: 0 0 15px rgba(212,175,80,0.4);
+            font-family: 'Noto Serif TC', 'Noto Serif SC', 'Songti SC', serif;
+            margin-bottom: 0.5rem;
+        }
+        .ending-v-desc {
+            font-size: 1.1rem;
+            color: #8a7a60;
+            letter-spacing: 2px;
+            margin-bottom: 1rem;
+        }
+        .ending-v-time-box {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(212,175,80,0.25);
+            border-radius: 12px;
+            padding: 1.2rem 2.5rem;
+            margin-bottom: 2rem;
+            box-shadow: inset 0 0 15px rgba(212,175,80,0.05);
+        }
+        .ending-v-time-label {
+            font-size: 0.85rem;
+            color: #8a7a60;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+        .ending-v-time {
+            font-size: 2.6rem;
+            font-weight: 900;
+            color: #f5c542;
+            letter-spacing: 3px;
+            text-shadow: 0 0 10px rgba(245,197,66,0.3);
+        }
+        .ending-v-btn {
+            background: linear-gradient(135deg, #92400e 0%, #70300a 100%);
+            border: 1.5px solid #d4af50;
+            color: #fef3c7;
+            padding: 0.85rem 3.5rem;
+            border-radius: 12px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+            transition: all 0.25s ease;
+            font-family: inherit;
+            letter-spacing: 2px;
+        }
+        .ending-v-btn:hover {
+            transform: translateY(-2px);
+            border-color: #ebd6b0;
+            box-shadow: 0 8px 25px rgba(212,175,80,0.25);
+        }
+        .ending-v-btn:active {
+            transform: translateY(0);
+        }
+
+        /* 漸變滑入動畫 */
+        @keyframes fade-in-up {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
     </style>
 </head>
 <body>
 
 <!-- ════════════ 1. COVER 開場封面 ════════════ -->
 <div id="cover-screen" onclick="dismissCover()">
-    <img src="Gemini_Generated_Image_2.png" alt="墨華雲山・仙凡遊">
-    <div id="cover-hint">▼ 點擊任何地方開始冒險 ▼</div>
+    <img src="Gemini_Generated_Image_2.png" alt="古圖尋幽・封印之門">
+    <div id="cover-title-container">
+        <h1 id="cover-game-title">古圖尋幽：封印之門</h1>
+        <div id="cover-hint">點擊任何部位遊戲開始</div>
+    </div>
 </div>
 
 <!-- ════════════ 2. MAP 大地圖 ════════════ -->
@@ -391,24 +669,28 @@
              style="top:28%;left:5%;width:22%;height:10%;"
              onclick="goToGame('../示範1_詩風配對/index.html')"
              title="風格配對遊戲">
+             墨韻詩閣
         </div>
 
         <div id="hs-gate" class="hotspot"
              style="top:49%;left:37%;width:26%;height:11%;"
              onclick="openGateModal()"
              title="中央大門">
+             🚪 封印神門
         </div>
 
         <div id="hs-idiom" class="hotspot"
              style="top:69%;left:5%;width:22%;height:10%;"
              onclick="goToGame('../示範2_成語填字/index.html')"
              title="成語填字遊戲">
+             妙筆書林
         </div>
 
         <div id="hs-rpg" class="hotspot"
              style="top:70%;left:72%;width:24%;height:10%;"
              onclick="goToGame('../示範3_打怪RPG/index.html')"
              title="打怪RPG遊戲">
+             斬妖荒原
         </div>
     </div>
 
@@ -421,25 +703,25 @@
 
         <!-- ── 主畫面 ── -->
         <div id="gate-view">
-            <div class="modal-title">🚪 通關大門 — 憑證嵌入儀式</div>
+            <div class="modal-title">🚪 封印神門 — 憑證嵌入儀式</div>
 
             <div class="slots-row">
                 <div class="slot-wrap">
-                    <div class="slot-label">風格之印</div>
+                    <div class="slot-label">詩閣之印</div>
                     <div class="slot-box" id="slot-dynasty" data-expects="dynasty"
                          ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropCert(event)">
                         🎴<div class="slot-filled-label">已嵌入</div>
                     </div>
                 </div>
                 <div class="slot-wrap">
-                    <div class="slot-label">成語之印</div>
+                    <div class="slot-label">書林之印</div>
                     <div class="slot-box" id="slot-idiom" data-expects="idiom"
                          ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropCert(event)">
                         📝<div class="slot-filled-label">已嵌入</div>
                     </div>
                 </div>
                 <div class="slot-wrap">
-                    <div class="slot-label">勇者之印</div>
+                    <div class="slot-label">荒原之印</div>
                     <div class="slot-box" id="slot-warrior" data-expects="warrior"
                          ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropCert(event)">
                         ⚔️<div class="slot-filled-label">已嵌入</div>
@@ -470,6 +752,37 @@
     </div>
 </div>
 
+<!-- ════════════ 4. ENDING OVERLAY 結局劇情過場 ════════════ -->
+<div id="ending-overlay" onclick="nextCutscene(event)">
+    <div id="ending-cutscene-container">
+        <!-- 結局標題 -->
+        <div id="ending-header">山河入卷・塵封啟示</div>
+        
+        <!-- 結局圖卡框 -->
+        <div id="ending-card-frame">
+            <img id="ending-img" src="" alt="結局過場圖" onerror="handleEndingImgError(this)">
+            <!-- 圖片加載失敗時的文字場景描述 -->
+            <div id="ending-img-fallback" style="display:none;"></div>
+        </div>
+        
+        <!-- 旁白字幕 -->
+        <div id="ending-caption"></div>
+        <div id="ending-click-tip">✦ 點擊任意位置繼續 ✦</div>
+    </div>
+    
+    <!-- 冒險完成 結算畫面 -->
+    <div id="ending-victory-container">
+        <div class="ending-v-emoji">🏆</div>
+        <div class="ending-v-title">山河入卷・塵封啟示</div>
+        <p class="ending-v-desc">三印契合，封印解除。萬里山河皆歸塵卷。</p>
+        <div class="ending-v-time-box">
+            <div class="ending-v-time-label">總冒險時長</div>
+            <div class="ending-v-time" id="ending-time-display">-- 分 -- 秒</div>
+        </div>
+        <button class="ending-v-btn" onclick="restartAll()">🔄 再次冒險</button>
+    </div>
+</div>
+
 <script>
 // ══ 常數 ══
 const LS = {
@@ -481,17 +794,17 @@ const LS = {
 const SS_COVER_SEEN = 'map_cover_seen';
 
 const CERT_INFO = {
-    dynasty: { emoji: '🎴', name: '風格之印' },
-    idiom:   { emoji: '📝', name: '成語之印' },
-    warrior: { emoji: '⚔️', name: '勇者之印' }
+    dynasty: { emoji: '🎴', name: '詩閣之印' },
+    idiom:   { emoji: '📝', name: '書林之印' },
+    warrior: { emoji: '⚔️', name: '荒原之印' }
 };
 
 // ══ 熱區對應 ══
 const HOTSPOT_MAP = {
-    'hs-style':  { key: 'dynasty', label: '風格配對' },
-    'hs-gate':   { key: null,      label: '中央大門' },
-    'hs-idiom':  { key: 'idiom',   label: '成語填字' },
-    'hs-rpg':    { key: 'warrior', label: '打怪RPG' }
+    'hs-style':  { key: 'dynasty', label: '墨韻詩閣' },
+    'hs-gate':   { key: null,      label: '封印神門' },
+    'hs-idiom':  { key: 'idiom',   label: '妙筆書林' },
+    'hs-rpg':    { key: 'warrior', label: '斬妖荒原' }
 };
 
 let slotFilled = { dynasty: false, idiom: false, warrior: false };
@@ -529,6 +842,7 @@ function showMapScreen(animate) {
         map.style.opacity = '0';
         requestAnimationFrame(() => {
             requestAnimationFrame(() => {
+                map.style.opacity = '1';
                 map.classList.add('visible');
             });
         });
@@ -610,6 +924,9 @@ function openGateModal() {
     document.getElementById('gate-view').classList.remove('hide');
     document.getElementById('victory-view').classList.remove('show');
     document.getElementById('modal-backdrop').classList.add('open');
+
+    // 若三枚印章已全部預填，自動觸發結局
+    checkAllFilled();
 }
 
 function closeGateModal() {
@@ -689,18 +1006,130 @@ function matchCert(certKey, slotEl) {
 
 function checkAllFilled() {
     if (slotFilled.dynasty && slotFilled.idiom && slotFilled.warrior) {
-        setTimeout(showVictory, 550);
+        setTimeout(startEndingCutscenes, 550);
     }
 }
 
-function showVictory() {
-    const start = parseInt(localStorage.getItem(LS.start) || Date.now());
-    const sec = Math.floor((Date.now() - start) / 1000);
-    const mm = String(Math.floor(sec / 60)).padStart(2, '0');
-    const ss = String(sec % 60).padStart(2, '0');
-    document.getElementById('time-display').textContent = `${mm} 分 ${ss} 秒`;
-    document.getElementById('gate-view').classList.add('hide');
-    document.getElementById('victory-view').classList.add('show');
+// ══════════════════════════
+// 結局劇情過場系統 (Ending Cutscenes)
+// ══════════════════════════
+const endingCutscenes = [
+    {
+        image: 'Gemini_Generated_Image_vnvoj9vnvoj9vnvo.png',
+        title: '山河入卷・塵封啟示',
+        caption: '當最後一枚古印歸位，神門的鎖鏈轟然斷裂。歲月封存的微光，在漫長的沉睡後再度亮起。',
+        description: '神門上的三顆印章槽爆發出微弱的金色暖光，纏繞在巨石門扉上的沉重鐵鍊應聲斷裂，石門緩緩開啟，從縫隙中透出淡淡的煙塵與古老的光芒。'
+    },
+    {
+        image: 'Gemini_Generated_Image_ouyw0mouyw0mouyw.png',
+        title: '山河入卷・塵封啟示',
+        caption: '門扉之後，既無神祇，亦無財寶。唯有萬里空濛的墨色山河，在星斗下無聲綿延。',
+        description: '石門大開，門後並非金銀財寶，而是無邊無際的縹緲雲山。手繪的墨色山河與璀璨星斗在門後交織，緩緩延伸到視線盡頭。'
+    },
+    {
+        image: 'Gemini_Generated_Image_x9zuozx9zuozx9zu.png',
+        title: '山河入卷・塵封啟示',
+        caption: '往前一步，行者的身影漸漸融入古圖的紋理。過往的跋涉，皆化作宣紙上的一筆餘韻。',
+        description: '冒險者的剪影踏上門檻，其身軀逐漸淡化，與羊皮紙古圖的纖維與墨跡融為一體，化作地圖上全新落筆的一道墨痕。'
+    },
+    {
+        image: 'Gemini_Generated_Image_i67qkni67qkni67q.png',
+        title: '山河入卷・塵封啟示',
+        caption: '筆落，圖收。這段尋幽之旅已入史冊，而你的名字，將與這張古圖同在。',
+        description: '一幅捲起的古地圖靜靜躺在溫暖的燭光木桌上，旁邊放著一盞熄滅的油燈與一管毛筆。光影朦朧，充滿故事結束的靜謐與留白。'
+    }
+];
+
+let currentCutsceneIndex = -1;
+
+function startEndingCutscenes() {
+    closeGateModal();
+    const overlay = document.getElementById('ending-overlay');
+    // 先設定 display: flex，讓元素進入佈局
+    overlay.style.display = 'flex';
+    overlay.style.opacity = '0';
+    currentCutsceneIndex = 0;
+    document.getElementById('ending-cutscene-container').style.display = 'flex';
+    document.getElementById('ending-victory-container').style.display = 'none';
+    renderCutscene();
+    // 雙幀 rAF：等瀏覽器完成第一幀佈局後，再觸發 opacity 過渡
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            overlay.style.opacity = '1';
+        });
+    });
+}
+
+function renderCutscene() {
+    if (currentCutsceneIndex < 0 || currentCutsceneIndex >= endingCutscenes.length) return;
+    
+    const cur = endingCutscenes[currentCutsceneIndex];
+    const img = document.getElementById('ending-img');
+    const fallback = document.getElementById('ending-img-fallback');
+    const caption = document.getElementById('ending-caption');
+    const header = document.getElementById('ending-header');
+    
+    // 重設圖片與 fallback 顯示狀態
+    img.style.display = 'block';
+    fallback.style.display = 'none';
+    
+    header.textContent = cur.title;
+    caption.textContent = cur.caption;
+    img.src = cur.image;
+}
+
+function handleEndingImgError(img) {
+    img.style.display = 'none';
+    const fallback = document.getElementById('ending-img-fallback');
+    fallback.style.display = 'flex';
+    if (currentCutsceneIndex >= 0 && currentCutsceneIndex < endingCutscenes.length) {
+        const cur = endingCutscenes[currentCutsceneIndex];
+        fallback.innerHTML = `
+            <div style="font-size:0.95rem;color:#8a7a60;margin-bottom:0.8rem;letter-spacing:1px;">【場景畫卷描述】</div>
+            <div style="max-width:550px;line-height:1.7;">${cur.description}</div>
+        `;
+    }
+}
+
+function nextCutscene(e) {
+    // 阻止玩家點擊結算畫面的「再次冒險」按鈕以外區域時觸發事件
+    if (e.target.closest('.ending-v-btn')) return;
+    
+    if (currentCutsceneIndex < 0 || currentCutsceneIndex >= endingCutscenes.length) return;
+    
+    currentCutsceneIndex++;
+    
+    const img = document.getElementById('ending-img');
+    const caption = document.getElementById('ending-caption');
+    
+    if (currentCutsceneIndex === endingCutscenes.length) {
+        // 結局播放完畢，淡出過場並淡入結算
+        img.classList.add('fade-out');
+        caption.classList.add('fade-out');
+        setTimeout(() => {
+            document.getElementById('ending-cutscene-container').style.display = 'none';
+            
+            // 計算並顯示總冒險時間
+            const start = parseInt(localStorage.getItem(LS.start) || Date.now());
+            const sec = Math.floor((Date.now() - start) / 1000);
+            const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+            const ss = String(sec % 60).padStart(2, '0');
+            document.getElementById('ending-time-display').textContent = `${mm} 分 ${ss} 秒`;
+            
+            document.getElementById('ending-victory-container').style.display = 'flex';
+            img.classList.remove('fade-out');
+            caption.classList.remove('fade-out');
+        }, 300);
+    } else {
+        // 過場圖片切換的淡入淡出 (Cross-fade)
+        img.classList.add('fade-out');
+        caption.classList.add('fade-out');
+        setTimeout(() => {
+            renderCutscene();
+            img.classList.remove('fade-out');
+            caption.classList.remove('fade-out');
+        }, 300);
+    }
 }
 
 // ── 觸控拖曳 ──

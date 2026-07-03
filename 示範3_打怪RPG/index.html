@@ -720,7 +720,10 @@
         <div id="battle-screen" style="display: flex; flex-direction: column; gap: 1rem; position: relative;">
             <!-- 狀態欄 -->
             <div class="top-navbar">
-                <div class="stage-indicator" id="stage-indicator">第一關：🐺 野狼</div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <div class="stage-indicator" id="stage-indicator">第一關：🐺 野狼</div>
+                    <span id="cors-warning" style="display: none; background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); padding: 0.15rem 0.4rem; border-radius: 6px; font-size: 0.7rem; font-weight: 700;" title="因瀏覽器安全限制 (CORS)，無法下載雲端題庫，已載入內建備用題庫。請使用 Local Server 啟動網頁以啟用雲端題庫。">⚠️ 載入備用題庫</span>
+                </div>
                 <!-- 狀態效果 -->
                 <div id="status-effects" style="display: flex; gap: 0.4rem;">
                     <!-- 暴擊標誌 -->
@@ -1107,8 +1110,11 @@
                 cells.push(current.trim());
 
                 if (cells.length >= 2) {
-                    const question = cells[0].replace(/^"|"$/g, '');
-                    const correct = cells[1].replace(/^"|"$/g, '');
+                    let question = cells[0].replace(/^"|"$/g, '').trim();
+                    // 去除末尾可能含有的答案指示數字 (1, 2, 3, 4)
+                    question = question.replace(/[1-4]$/, '').trim();
+                    
+                    const correct = cells[1].replace(/^"|"$/g, '').trim();
                     const incorrects = [];
                     for (let k = 2; k < cells.length; k++) {
                         const val = cells[k].replace(/^"|"$/g, '').trim();
@@ -1129,7 +1135,7 @@
 
         // 初始化下載題目
         async function fetchQuestionBank() {
-            const url = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQmTutJ4e6ReWkb5SfEtRQ6OBbj6amTC1niLAaX6Mx_n-x7xXaE23fdeOAvgPTsegeJiADi1Qs53plY/pub?output=csv';
+            const url = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vREqlTJWspqajR66epDNpArA_gFPApoFGNvoPUIQT3m31eGHQUMchK60Rk0wpdNtwaUA7u8t3kn4WYw/pub?output=csv';
             try {
                 // 設定 Timeout
                 const controller = new AbortController();
@@ -1147,6 +1153,8 @@
                 console.log(`成功載入雲端題庫，共 ${questions.length} 題。`);
             } catch (err) {
                 console.warn('雲端題庫載入失敗或超時，載入備用內建題庫。原因：', err);
+                const warningEl = document.getElementById('cors-warning');
+                if (warningEl) warningEl.style.display = 'inline-block';
                 questions = [...FALLBACK_QUESTIONS];
             } finally {
                 loadingOverlay.classList.add('hidden');

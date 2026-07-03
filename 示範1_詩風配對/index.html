@@ -541,24 +541,18 @@
             { id: 4, name: "邊塞派" }
         ];
 
-        // 依據國中歷史與國文標準，修正並補充至 16 位詩人
         const POETS = [
-            { id: 'e1',  school_id: 3, text: "李白",     icon: "🍶" }, // 浪漫派 (詩仙)
-            { id: 'e2',  school_id: 2, text: "杜甫",     icon: "✍️" }, // 社會寫實 (詩聖)
-            { id: 'e3',  school_id: 3, text: "劉禹錫",   icon: "🦅" }, // 浪漫派 (詩豪)
-            { id: 'e4',  school_id: 1, text: "王維",     icon: "🧘" }, // 山水田園 (詩佛)
-            { id: 'e5',  school_id: 1, text: "孟浩然",   icon: "⛰️" }, // 山水田園 (孟山人)
-            { id: 'e6',  school_id: 3, text: "杜牧",     icon: "🍁" }, // 浪漫/綺麗派
-            { id: 'e7',  school_id: 2, text: "白居易",   icon: "📜" }, // 社會寫實 (詩魔)
-            { id: 'e8',  school_id: 4, text: "王昌齡",   icon: "🏹" }, // 邊塞派 (詩家夫子)
-            { id: 'e9',  school_id: 4, text: "高適",     icon: "🛡️" }, // 邊塞派
-            { id: 'e10', school_id: 4, text: "岑參",     icon: "❄️" }, // 邊塞派
-            { id: 'e11', school_id: 1, text: "柳宗元",   icon: "🎣" }, // 山水田園 (山水遊記大師)
-            { id: 'e12', school_id: 3, text: "李賀",     icon: "👻" }, // 浪漫/奇詭派 (詩鬼)
-            { id: 'e13', school_id: 4, text: "王之渙",   icon: "🏯" }, // 邊塞派
-            { id: 'e14', school_id: 1, text: "韋應物",   icon: "🌿" }, // 山水田園派
-            { id: 'e15', school_id: 2, text: "元稹",     icon: "✉️" }, // 社會寫實派
-            { id: 'e16', school_id: 4, text: "盧綸",     icon: "🌙" }  // 邊塞派
+            { id: 'e1',  dynasty_id: 1, text: "王維",     icon: "🌟" },
+            { id: 'e2',  dynasty_id: 1, text: "孟浩然", icon: "🌟" },
+            { id: 'e3',  dynasty_id: 2, text: "劉禹錫",     icon: "🌟" },
+            { id: 'e4',  dynasty_id: 2, text: "杜甫",   icon: "🌟" },
+            { id: 'e5',  dynasty_id: 2, text: "元稹",     icon: "🌟" },
+            { id: 'e6',  dynasty_id: 2, text: "白居易", icon: "🌟" },
+            { id: 'e7',  dynasty_id: 3, text: "李白",     icon: "🌟" },
+            { id: 'e8',  dynasty_id: 4, text: "岑參",     icon: "🌟" },
+            { id: 'e9',  dynasty_id: 4, text: "高適", icon: "🌟" },
+            { id: 'e10', dynasty_id: 4, text: "王昌齡",   icon: "🌟" },
+            { id: 'e11', dynasty_id: 4, text: "王之渙",     icon: "🌟" }
         ];
 
         // --- 音效合成系統 (Web Audio API) ---
@@ -852,7 +846,7 @@
             attemptCountEl.textContent = attemptCount;
 
             // 判定正確
-            if (poetData.school_id === targetSchoolId) {
+            if (poetData.dynasty_id === targetSchoolId) {
                 correctCount++;
                 correctCountEl.textContent = correctCount;
                 playSound('success');
